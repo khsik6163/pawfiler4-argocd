@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: community-service
-        image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/pawfiler-community:latest
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/community-service:latest
         ports:
         - containerPort: 50053
         resources:
