@@ -9,3 +9,8 @@ resources:
 commonLabels:
   app.kubernetes.io/component: frontend
   app.kubernetes.io/part-of: pawfiler
+
+images:
+  - name: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/pawfiler-frontend
+    newName: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/frontend
+    newTag: latest
