@@ -31,6 +31,8 @@ kind: Service
 metadata:
   name: frontend
   namespace: pawfiler
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
 spec:
   selector:
     app: frontend
