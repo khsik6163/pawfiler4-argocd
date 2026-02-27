@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: video-analysis-service
+  namespace: pawfiler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: video-analysis-service
+  template:
+    metadata:
+      labels:
+        app: video-analysis-service
+    spec:
+      containers:
+      - name: video-analysis-service
+        image: ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/pawfiler-video-analysis:latest
+        ports:
+        - containerPort: 50054
+        env:
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: "kafka-service:9092"
+        - name: SAGEMAKER_ENDPOINT
+          valueFrom:
+            secretKeyRef:
+              name: sagemaker-credentials
+              key: endpoint-url
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: video-analysis-service
+  namespace: pawfiler
+spec:
+  selector:
+    app: video-analysis-service
+  ports:
+  - port: 50054
+    targetPort: 50054
+  type: ClusterIP
