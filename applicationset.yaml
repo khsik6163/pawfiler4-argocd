@@ -10,6 +10,7 @@ spec:
         revision: HEAD
         directories:
           - path: apps/*
+          - path: apps/services/*
   template:
     metadata:
       name: "pawfiler-{{path.basename}}"

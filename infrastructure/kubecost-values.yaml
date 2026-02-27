@@ -1,0 +1,17 @@
+kubecostToken: ""
+prometheus:
+  server:
+    image:
+      repository: prom/prometheus
+      tag: v2.47.0
+    global:
+      external_labels:
+        cluster_id: pawfiler-eks-cluster
+grafana:
+  image:
+    repository: grafana/grafana
+    tag: 10.2.0
+  sidecar:
+    image:
+      repository: quay.io/kiwigrid/k8s-sidecar
+      tag: 1.25.2
