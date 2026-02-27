@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: pawfiler-apps
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        revision: HEAD
+        directories:
+          - path: apps/*
+  template:
+    metadata:
+      name: "pawfiler-{{path.basename}}"
+    spec:
+      project: default
+      source:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        targetRevision: HEAD
+        path: "{{path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: pawfiler
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
