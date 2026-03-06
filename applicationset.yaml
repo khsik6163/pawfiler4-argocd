@@ -9,7 +9,6 @@ spec:
         repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
         revision: HEAD
         directories:
-          - path: apps/*
           - path: apps/services/*
   template:
     metadata:
