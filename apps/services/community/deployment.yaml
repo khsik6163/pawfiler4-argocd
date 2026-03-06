@@ -18,6 +18,12 @@ spec:
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/community-service:latest
         ports:
         - containerPort: 50053
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: DATABASE_URL
         resources:
           requests:
             memory: "128Mi"
