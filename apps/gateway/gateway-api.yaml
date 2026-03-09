@@ -36,3 +36,10 @@ spec:
     backendRefs:
     - name: community-service
       port: 50053
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /video_analysis.VideoAnalysisService
+    backendRefs:
+    - name: video-analysis
+      port: 50054
