@@ -4,7 +4,6 @@ metadata:
   name: quiz-service
   namespace: pawfiler
 spec:
-  replicas: 4
   selector:
     matchLabels:
       app: quiz-service
