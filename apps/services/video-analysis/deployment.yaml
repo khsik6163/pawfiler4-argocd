@@ -1,3 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: video-analysis-config
+  namespace: pawfiler
+data:
+  AWS_REGION: "ap-northeast-2"
+  S3_BUCKET: "pawfiler-videos"
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
