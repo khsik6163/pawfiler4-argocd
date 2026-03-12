@@ -22,6 +22,7 @@ spec:
       labels:
         app: video-analysis
     spec:
+      serviceAccountName: video-analysis-sa
       containers:
       - name: video-analysis
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/video-analysis-service:latest
@@ -86,3 +87,11 @@ spec:
     port: 8080
     targetPort: 8080
   type: ClusterIP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: video-analysis-sa
+  namespace: pawfiler
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/VideoAnalysisRole
