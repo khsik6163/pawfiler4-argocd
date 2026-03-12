@@ -19,7 +19,14 @@ spec:
         ports:
         - containerPort: 50054
           name: grpc
+        - containerPort: 8080
+          name: http
+        envFrom:
+        - configMapRef:
+            name: video-analysis-config
         env:
+        - name: HTTP_PORT
+          value: "8080"
         - name: DB_HOST
           valueFrom:
             secretKeyRef:
@@ -62,8 +69,11 @@ spec:
   selector:
     app: video-analysis
   ports:
-  - port: 50054
+  - name: grpc
+    port: 50054
     targetPort: 50054
     protocol: TCP
-    name: grpc
+  - name: http
+    port: 8080
+    targetPort: 8080
   type: ClusterIP

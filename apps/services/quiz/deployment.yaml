@@ -17,6 +17,9 @@ spec:
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/quiz-service:latest
         ports:
         - containerPort: 50052
+          name: grpc
+        - containerPort: 8080
+          name: http
         env:
         - name: DATABASE_URL
           valueFrom:
@@ -25,6 +28,8 @@ spec:
               key: quiz-db-url
         - name: REDIS_ADDR
           value: "redis:6379"
+        - name: HTTP_PORT
+          value: "8080"
         resources:
           requests:
             memory: "256Mi"
@@ -42,6 +47,10 @@ spec:
   selector:
     app: quiz-service
   ports:
-  - port: 50052
+  - name: grpc
+    port: 50052
     targetPort: 50052
+  - name: http
+    port: 8080
+    targetPort: 8080
   type: ClusterIP
