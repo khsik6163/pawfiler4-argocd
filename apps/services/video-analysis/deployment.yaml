@@ -58,12 +58,11 @@ spec:
           limits:
             cpu: 1000m
             memory: 1Gi
-        # DB 연결 시 아래 주석 해제 (db-credentials secret의 video-db-url 키 사용)
-        # - name: DATABASE_URL
-        #   valueFrom:
-        #     secretKeyRef:
-        #       name: db-credentials
-        #       key: video-db-url
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: video-db-url
 ---
 apiVersion: v1
 kind: Service
