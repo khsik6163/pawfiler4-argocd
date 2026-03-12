@@ -44,3 +44,10 @@ spec:
             name: video-analysis
             port:
               number: 8080
+      - path: /upload-video
+        pathType: Prefix
+        backend:
+          service:
+            name: video-analysis
+            port:
+              number: 8080
