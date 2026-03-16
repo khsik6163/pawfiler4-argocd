@@ -1,13 +1,8 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: user
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: user-service
-  namespace: user
+  namespace: pawfiler
 spec:
   replicas: 2
   selector:
@@ -23,9 +18,13 @@ spec:
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/user-service:latest
         ports:
         - containerPort: 8083
+          name: http
         env:
         - name: DATABASE_URL
-          value: "postgres://pawfiler:testpass123@pawfiler-db-instance.c9osquca0esm.ap-northeast-2.rds.amazonaws.com:5432/pawfiler_db?sslmode=require"
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: DATABASE_URL
         - name: HTTP_PORT
           value: "8083"
         resources:
@@ -40,15 +39,12 @@ apiVersion: v1
 kind: Service
 metadata:
   name: user-service
-  namespace: user
-  annotations:
-    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
-    service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+  namespace: pawfiler
 spec:
-  type: LoadBalancer
   selector:
     app: user-service
   ports:
-  - port: 80
+  - name: http
+    port: 8083
     targetPort: 8083
-    protocol: TCP
+  type: ClusterIP
