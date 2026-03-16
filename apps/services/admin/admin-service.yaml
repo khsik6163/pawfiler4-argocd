@@ -17,7 +17,7 @@ metadata:
   name: admin-service
   namespace: admin
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: admin-service
