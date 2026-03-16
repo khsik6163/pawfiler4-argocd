@@ -13,7 +13,7 @@ metadata:
   name: video-analysis
   namespace: pawfiler
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: video-analysis
