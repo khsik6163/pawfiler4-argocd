@@ -37,6 +37,11 @@ spec:
         env:
         - name: HTTP_PORT
           value: "8080"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: video-db-url
         livenessProbe:
           httpGet:
             path: /health
@@ -58,11 +63,6 @@ spec:
           limits:
             cpu: 1000m
             memory: 1Gi
-        - name: DATABASE_URL
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: video-db-url
 ---
 apiVersion: v1
 kind: Service
