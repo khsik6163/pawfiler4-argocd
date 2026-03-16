@@ -51,3 +51,10 @@ spec:
             name: video-analysis
             port:
               number: 8080
+      - path: /api/user.UserService
+        pathType: Prefix
+        backend:
+          service:
+            name: user-service
+            port:
+              number: 8083
