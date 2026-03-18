@@ -43,6 +43,8 @@ spec:
           value: "https://diqtpoikktqu2.cloudfront.net"
         - name: HTTP_PORT
           value: "8080"
+        - name: USER_SERVICE_GRPC_ADDR
+          value: "user-service:50054"
         resources:
           requests:
             memory: "128Mi"

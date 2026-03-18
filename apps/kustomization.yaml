@@ -3,8 +3,8 @@ kind: Kustomization
 
 resources:
 - base
-- gateway
 - services/quiz
 - services/community
 - services/video-analysis
-- services/frontend
+- services/user
+- services/admin
