@@ -41,6 +41,7 @@ spec:
           - path: infrastructure/envoy
           - path: infrastructure/ingress
           - path: infrastructure/autoscaling
+          - path: infrastructure/karpenter
   template:
     metadata:
       name: "pawfiler-infra-{{path.basename}}"
