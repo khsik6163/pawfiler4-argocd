@@ -31,6 +31,8 @@ spec:
           value: "8083"
         - name: GRPC_PORT
           value: "50054"
+        - name: CORS_ALLOWED_ORIGINS
+          value: "https://pawfiler.site,https://www.pawfiler.site"
         resources:
           requests:
             cpu: 100m

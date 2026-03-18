@@ -37,6 +37,8 @@ spec:
         env:
         - name: HTTP_PORT
           value: "8080"
+        - name: CORS_ALLOWED_ORIGINS
+          value: "https://pawfiler.site,https://www.pawfiler.site"
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
