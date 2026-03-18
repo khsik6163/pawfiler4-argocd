@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - admin-service.yaml
   - hpa.yaml
+  - external-secret.yaml
