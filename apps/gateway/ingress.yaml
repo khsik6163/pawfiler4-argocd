@@ -1,0 +1,60 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pawfiler-ingress
+  namespace: pawfiler
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-northeast-2:YOUR_AWS_ACCOUNT_ID:certificate/239c3c8f-351c-424c-b507-8da0ee911a7e
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-port: traffic-port
+spec:
+  ingressClassName: alb
+  rules:
+  - http:
+      paths:
+      - path: /api/quiz.QuizService
+        pathType: Prefix
+        backend:
+          service:
+            name: quiz-service
+            port:
+              number: 8080
+      - path: /api/community.CommunityService
+        pathType: Prefix
+        backend:
+          service:
+            name: community-service
+            port:
+              number: 8080
+      - path: /api/video_analysis.VideoAnalysisService
+        pathType: Prefix
+        backend:
+          service:
+            name: video-analysis
+            port:
+              number: 8080
+      - path: /api/upload-video
+        pathType: Prefix
+        backend:
+          service:
+            name: video-analysis
+            port:
+              number: 8080
+      - path: /upload-video
+        pathType: Prefix
+        backend:
+          service:
+            name: video-analysis
+            port:
+              number: 8080
+      - path: /api/user.UserService
+        pathType: Prefix
+        backend:
+          service:
+            name: user-service
+            port:
+              number: 8083

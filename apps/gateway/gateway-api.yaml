@@ -6,12 +6,23 @@ metadata:
   annotations:
     alb.ingress.kubernetes.io/scheme: internet-facing
     alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-northeast-2:YOUR_AWS_ACCOUNT_ID:certificate/239c3c8f-351c-424c-b507-8da0ee911a7e
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-port: traffic-port
 spec:
   gatewayClassName: aws-alb
   listeners:
   - name: http
     protocol: HTTP
     port: 80
+  - name: https
+    protocol: HTTPS
+    port: 443
+    tls:
+      certificateRefs:
+      - kind: Secret
+        name: pawfiler-tls
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -25,21 +36,21 @@ spec:
   - matches:
     - path:
         type: PathPrefix
-        value: /quiz.QuizService
+        value: /api/quiz.QuizService
     backendRefs:
     - name: quiz-service
-      port: 50052
+      port: 8080
   - matches:
     - path:
         type: PathPrefix
-        value: /community.CommunityService
+        value: /api/community.CommunityService
     backendRefs:
     - name: community-service
-      port: 50053
+      port: 8080
   - matches:
     - path:
         type: PathPrefix
-        value: /video_analysis.VideoAnalysisService
+        value: /api/video_analysis.VideoAnalysisService
     backendRefs:
     - name: video-analysis
-      port: 50054
+      port: 8080

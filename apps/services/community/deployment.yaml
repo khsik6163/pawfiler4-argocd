@@ -26,6 +26,9 @@ spec:
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/community-service:latest
         ports:
         - containerPort: 50053
+          name: grpc
+        - containerPort: 8080
+          name: http
         env:
         - name: DATABASE_URL
           valueFrom:
@@ -57,6 +60,10 @@ spec:
   selector:
     app: community-service
   ports:
-  - port: 50053
+  - name: grpc
+    port: 50053
     targetPort: 50053
+  - name: http
+    port: 8080
+    targetPort: 8080
   type: ClusterIP

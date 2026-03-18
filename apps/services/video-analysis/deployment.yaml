@@ -1,10 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: video-analysis-config
+  namespace: pawfiler
+data:
+  AWS_REGION: "ap-northeast-2"
+  S3_BUCKET: "pawfiler-videos"
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: video-analysis
   namespace: pawfiler
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: video-analysis
@@ -13,38 +22,40 @@ spec:
       labels:
         app: video-analysis
     spec:
+      serviceAccountName: video-analysis-sa
       containers:
       - name: video-analysis
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/video-analysis-service:latest
         ports:
         - containerPort: 50054
           name: grpc
+        - containerPort: 8080
+          name: http
+        envFrom:
+        - configMapRef:
+            name: video-analysis-config
         env:
-        - name: DB_HOST
+        - name: HTTP_PORT
+          value: "8080"
+        - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
               name: db-credentials
-              key: host
-        - name: DB_PORT
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: port
-        - name: DB_USER
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: username
-        - name: DB_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: password
-        - name: DB_NAME
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: database
+              key: video-db-url
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          failureThreshold: 3
         resources:
           requests:
             cpu: 200m
@@ -62,8 +73,19 @@ spec:
   selector:
     app: video-analysis
   ports:
-  - port: 50054
+  - name: grpc
+    port: 50054
     targetPort: 50054
     protocol: TCP
-    name: grpc
+  - name: http
+    port: 8080
+    targetPort: 8080
   type: ClusterIP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: video-analysis-sa
+  namespace: pawfiler
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/VideoAnalysisRole
