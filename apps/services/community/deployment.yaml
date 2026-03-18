@@ -1,3 +1,11 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: community-service-sa
+  namespace: pawfiler
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/pawfiler-community-service-role
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -12,6 +20,7 @@ spec:
       labels:
         app: community-service
     spec:
+      serviceAccountName: community-service-sa
       containers:
       - name: community-service
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/community-service:latest
@@ -26,6 +35,12 @@ spec:
             secretKeyRef:
               name: db-credentials
               key: DATABASE_URL
+        - name: AWS_REGION
+          value: "ap-northeast-2"
+        - name: S3_COMMUNITY_BUCKET
+          value: "pawfiler-community-media"
+        - name: CLOUDFRONT_COMMUNITY_DOMAIN
+          value: "https://diqtpoikktqu2.cloudfront.net"
         - name: HTTP_PORT
           value: "8080"
         resources:
