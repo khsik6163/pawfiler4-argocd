@@ -36,6 +36,10 @@ spec:
           value: "ap-northeast-2"
         - name: S3_COMMUNITY_BUCKET
           value: "pawfiler-community-media"
+        - name: CLOUDFRONT_COMMUNITY_DOMAIN
+          value: "https://diqtpoikktqu2.cloudfront.net"
+        - name: HTTP_PORT
+          value: "8080"
         resources:
           requests:
             memory: "128Mi"
