@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: auth-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/auth-service:latest
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/auth-service:fa7bb6d5aa47a75c5f7750c2477b9bbb308a1765
         ports:
         - containerPort: 8084
           name: http
