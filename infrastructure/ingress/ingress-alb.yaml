@@ -69,6 +69,6 @@ spec:
         pathType: Prefix
         backend:
           service:
-            name: ai-agent-service
+            name: chat-bot-service
             port:
               number: 8088

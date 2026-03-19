@@ -9,10 +9,10 @@ resources:
 - service.yaml
 
 commonLabels:
-  app.kubernetes.io/component: ai-agent
+  app.kubernetes.io/component: chat-bot
   app.kubernetes.io/part-of: pawfiler
 
 images:
-  - name: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/ai-agent-service
-    newName: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/ai-agent-service
+  - name: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/chat-bot-service
+    newName: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/chat-bot-service
     newTag: latest

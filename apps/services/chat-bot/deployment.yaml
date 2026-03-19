@@ -1,21 +1,21 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: ai-agent-service
+  name: chat-bot-service
   namespace: pawfiler
 spec:
   selector:
     matchLabels:
-      app: ai-agent-service
+      app: chat-bot-service
   template:
     metadata:
       labels:
-        app: ai-agent-service
+        app: chat-bot-service
     spec:
       serviceAccountName: ai-agent-service-sa
       containers:
-      - name: ai-agent-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/ai-agent-service:f9a195b7e86f08abcefcb9b068fa9974bdad6fec
+      - name: chat-bot-service
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/chat-bot-service:latest
         ports:
         - containerPort: 8088
           name: http
