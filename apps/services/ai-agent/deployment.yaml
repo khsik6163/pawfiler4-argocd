@@ -15,7 +15,7 @@ spec:
       serviceAccountName: ai-agent-service-sa
       containers:
       - name: ai-agent-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/ai-agent-service:f133daf42e28e3ce305fb43038e61150e7e31069
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/ai-agent-service:f9a195b7e86f08abcefcb9b068fa9974bdad6fec
         ports:
         - containerPort: 8088
           name: http
