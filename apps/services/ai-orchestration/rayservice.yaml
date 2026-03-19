@@ -140,10 +140,10 @@ spec:
               karpenter.sh/capacity-type: spot  # 스팟 인스턴스 사용
           spec:
             nodeSelector:
-              karpenter.sh/capacity-type: spot  # 스팟 노드에만 스케줄
+              karpenter.sh/nodepool: gpu
             tolerations:
               - key: "nvidia.com/gpu"
-                operator: "Exists"
+                value: "true"
                 effect: "NoSchedule"
               - key: "karpenter.sh/disruption"
                 operator: "Exists"
