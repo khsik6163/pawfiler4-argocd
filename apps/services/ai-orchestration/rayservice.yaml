@@ -8,20 +8,6 @@
 #   4. Docker 이미지 ECR에 push
 # =================================================================
 
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: pawfiler-models-pvc
-  namespace: pawfiler
-spec:
-  accessModes:
-    - ReadOnlyMany            # 여러 Pod에서 동시 읽기
-  storageClassName: efs-sc    # EFS StorageClass
-  resources:
-    requests:
-      storage: 20Gi           # 모델 가중치 총합
-
----
 apiVersion: ray.io/v1
 kind: RayService
 metadata:
