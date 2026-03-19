@@ -15,7 +15,7 @@ spec:
       serviceAccountName: ai-agent-service-sa
       containers:
       - name: chat-bot-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/chat-bot-service:08e3090ba52d25ea3b4f7145ac36e28ca2ec09f7
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/chat-bot-service:25f159d752c71161adfb9b3b8926ad77be7d26fc
         ports:
         - containerPort: 8088
           name: http
