@@ -3,8 +3,10 @@ kind: Deployment
 metadata:
   name: redis
   namespace: pawfiler
+  labels:
+    app: redis
 spec:
-  replicas: 1
+  replicas: 1  
   selector:
     matchLabels:
       app: redis
@@ -18,15 +20,58 @@ spec:
         image: redis:7-alpine
         ports:
         - containerPort: 6379
+        resources:
+          requests:
+            memory: "400Mi"
+            cpu: "200m"
+          limits:
+            memory: "800Mi"
+            cpu: "400m"
+        command:
+        - redis-server
+        - --appendonly
+        - "yes"
+        - --maxmemory
+        - "400mb"
+        - --maxmemory-policy
+        - "allkeys-lru"
+        - --save
+        - "900 1"
+        - --save
+        - "300 10"
+        - --save
+        - "60 10000"
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+        livenessProbe:
+          tcpSocket:
+            port: 6379
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - redis-cli
+            - ping
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: redis-data
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: redis
   namespace: pawfiler
+  labels:
+    app: redis
 spec:
   selector:
     app: redis
   ports:
   - port: 6379
     targetPort: 6379
+    protocol: TCP
+  type: ClusterIP

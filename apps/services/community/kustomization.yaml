@@ -5,6 +5,7 @@ namespace: pawfiler
 
 resources:
 - deployment.yaml
+- hpa.yaml
 
 commonLabels:
   app.kubernetes.io/component: community

@@ -1,10 +1,17 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: community-service-sa
+  namespace: pawfiler
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/pawfiler-community-service-role
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: community-service
   namespace: pawfiler
 spec:
-  replicas: 2
   selector:
     matchLabels:
       app: community-service
@@ -13,17 +20,33 @@ spec:
       labels:
         app: community-service
     spec:
+      serviceAccountName: community-service-sa
       containers:
       - name: community-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/community-service:latest
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/community-service:7562228aa5228f8862934a66ee4d916f058bed5f
         ports:
         - containerPort: 50053
+          name: grpc
+        - containerPort: 8080
+          name: http
         env:
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
               name: db-credentials
               key: DATABASE_URL
+        - name: AWS_REGION
+          value: "ap-northeast-2"
+        - name: S3_COMMUNITY_BUCKET
+          value: "pawfiler-community-media"
+        - name: CLOUDFRONT_COMMUNITY_DOMAIN
+          value: "https://diqtpoikktqu2.cloudfront.net"
+        - name: HTTP_PORT
+          value: "8080"
+        - name: USER_SERVICE_GRPC_ADDR
+          value: "user-service:50054"
+        - name: CORS_ALLOWED_ORIGINS
+          value: "https://pawfiler.site,https://www.pawfiler.site"
         resources:
           requests:
             memory: "128Mi"
@@ -41,6 +64,10 @@ spec:
   selector:
     app: community-service
   ports:
-  - port: 50053
+  - name: grpc
+    port: 50053
     targetPort: 50053
+  - name: http
+    port: 8080
+    targetPort: 8080
   type: ClusterIP

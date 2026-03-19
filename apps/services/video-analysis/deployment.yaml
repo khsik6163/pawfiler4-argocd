@@ -6,9 +6,6 @@ metadata:
 data:
   AWS_REGION: "ap-northeast-2"
   S3_BUCKET: "pawfiler-videos"
-  ENABLE_VIDEO_SERVING: "true"
-  # AI 분석 기능 제거 - ai-orchestration 서비스로 이관
-  ENABLE_AI_ANALYSIS: "false"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -16,7 +13,7 @@ metadata:
   name: video-analysis
   namespace: pawfiler
 spec:
-  replicas: 2  # 동영상 서빙 전용 서비스로 유지
+  replicas: 1
   selector:
     matchLabels:
       app: video-analysis
@@ -28,27 +25,46 @@ spec:
       serviceAccountName: video-analysis-sa
       containers:
       - name: video-analysis
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/video-analysis-service:latest
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/video-analysis-service:78a71b3a817be7975a6461d88e8236460e6f19eb
         ports:
         - containerPort: 50054
+          name: grpc
+        - containerPort: 8080
+          name: http
         envFrom:
         - configMapRef:
             name: video-analysis-config
+        env:
+        - name: HTTP_PORT
+          value: "8080"
+        - name: CORS_ALLOWED_ORIGINS
+          value: "https://pawfiler.site,https://www.pawfiler.site"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: video-db-url
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          failureThreshold: 3
         resources:
           requests:
-            memory: "512Mi"
-            cpu: "250m"
+            cpu: 200m
+            memory: 256Mi
           limits:
-            memory: "1Gi"
-            cpu: "500m"
-        livenessProbe:
-          exec:
-            command: ["/bin/grpc_health_probe", "-addr=:50054"]
-          initialDelaySeconds: 10
-        readinessProbe:
-          exec:
-            command: ["/bin/grpc_health_probe", "-addr=:50054"]
-          initialDelaySeconds: 5
+            cpu: 1000m
+            memory: 1Gi
 ---
 apiVersion: v1
 kind: Service
@@ -59,8 +75,13 @@ spec:
   selector:
     app: video-analysis
   ports:
-  - port: 50054
+  - name: grpc
+    port: 50054
     targetPort: 50054
+    protocol: TCP
+  - name: http
+    port: 8080
+    targetPort: 8080
   type: ClusterIP
 ---
 apiVersion: v1
@@ -69,4 +90,4 @@ metadata:
   name: video-analysis-sa
   namespace: pawfiler
   annotations:
-    eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT_ID:role/VideoAnalysisRole
+    eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/VideoAnalysisRole
