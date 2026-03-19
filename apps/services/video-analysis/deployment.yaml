@@ -4,12 +4,11 @@ metadata:
   name: video-analysis-config
   namespace: pawfiler
 data:
-  SAGEMAKER_ENDPOINT: "mobilevit-v2-endpoint"
   AWS_REGION: "ap-northeast-2"
-  BEDROCK_REGION: "us-east-1"
-  HIGH_CONFIDENCE_THRESHOLD: "0.85"
-  ENABLE_AUDIO_ANALYSIS: "true"
-  ENABLE_LLM_FALLBACK: "true"
+  S3_BUCKET: "pawfiler-videos"
+  ENABLE_VIDEO_SERVING: "true"
+  # AI 분석 기능 제거 - ai-orchestration 서비스로 이관
+  ENABLE_AI_ANALYSIS: "false"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -17,7 +16,7 @@ metadata:
   name: video-analysis
   namespace: pawfiler
 spec:
-  replicas: 2
+  replicas: 2  # 동영상 서빙 전용 서비스로 유지
   selector:
     matchLabels:
       app: video-analysis
