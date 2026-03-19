@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
       - name: user-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/user-service:fe7d10d741643340f39800f1d5ff994511f373a1
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/user-service:6c63c052a3c33362e66f085c584bb888b187b3cc
         ports:
         - containerPort: 8083
           name: http
