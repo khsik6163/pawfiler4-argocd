@@ -1,0 +1,63 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: "61.3.2"
+    helm:
+      values: |
+        # Grafana 비활성화 (ArgoCD Application으로 별도 관리)
+        grafana:
+          enabled: false
+
+        # AlertManager 비활성화 (소규모)
+        alertmanager:
+          enabled: false
+
+        prometheus:
+          serviceAccount:
+            create: true
+            name: prometheus-server
+            annotations:
+              eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/pawfiler-prometheus-amp
+          prometheusSpec:
+            retention: 2h  # 로컬 최소 보관, AMP가 장기 저장
+            resources:
+              requests:
+                cpu: 200m
+                memory: 512Mi
+              limits:
+                cpu: 1000m
+                memory: 2Gi
+            externalLabels:
+              cluster: pawfiler-eks-cluster
+            remoteWrite:
+              - url: https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836/api/v1/remote_write
+                sigv4:
+                  region: ap-northeast-2
+                queueConfig:
+                  maxSamplesPerSend: 1000
+                  maxShards: 200
+                  capacity: 2500
+
+        nodeExporter:
+          enabled: true
+
+        kubeStateMetrics:
+          enabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
