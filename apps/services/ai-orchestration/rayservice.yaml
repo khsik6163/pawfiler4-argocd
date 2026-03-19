@@ -71,7 +71,7 @@ spec:
       serviceType: ClusterIP
       rayStartParams:
         dashboard-host: "0.0.0.0"
-        num-cpus: "4"
+        num-cpus: "3"
       template:
         metadata:
           labels:
@@ -97,11 +97,11 @@ spec:
                 - containerPort: 8000   # Serve
               resources:
                 requests:
-                  cpu: "4"
-                  memory: "8Gi"
+                  cpu: "3"
+                  memory: "6Gi"
                 limits:
-                  cpu: "4"
-                  memory: "8Gi"
+                  cpu: "3"
+                  memory: "6Gi"
               volumeMounts:
                 - name: models
                   mountPath: /mnt/efs/models
