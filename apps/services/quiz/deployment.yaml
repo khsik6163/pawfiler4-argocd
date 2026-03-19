@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
       - name: quiz-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/quiz-service:24aa1ea91cd961bbb92a9c3413869f443e64317a
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/quiz-service:39f6eed069817760d4c873fc4cbdf9919c98be6f
         ports:
         - containerPort: 50052
           name: grpc
