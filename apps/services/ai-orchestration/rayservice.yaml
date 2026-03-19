@@ -95,7 +95,6 @@ spec:
                 - containerPort: 6379   # Ray GCS
                 - containerPort: 8265   # Dashboard
                 - containerPort: 8000   # Serve
-                - containerPort: 8080   # Metrics
               resources:
                 requests:
                   cpu: "4"
