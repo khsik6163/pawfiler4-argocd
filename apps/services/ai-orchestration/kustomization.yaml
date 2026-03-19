@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: pawfiler
+namespace: ai-orchestration
 
 resources:
   - namespace.yaml
@@ -10,5 +10,5 @@ resources:
 
 images:
   - name: pawfiler-serve
-    newName: ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler-serve
+    newName: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler-serve
     newTag: latest
