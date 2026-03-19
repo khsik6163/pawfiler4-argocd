@@ -40,6 +40,9 @@ spec:
         directories:
           - path: infrastructure/ingress
           - path: infrastructure/karpenter
+          - path: infrastructure/observability/loki
+          - path: infrastructure/observability/fluent-bit
+          - path: infrastructure/observability/grafana
   template:
     metadata:
       name: "pawfiler-infra-{{path.basename}}"
