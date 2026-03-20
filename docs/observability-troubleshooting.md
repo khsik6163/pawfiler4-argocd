@@ -1,14 +1,30 @@
 # Observability 스택 구축 및 트러블슈팅
 
-## 개요
+## 성과 요약
 
-파드 로그 모니터링을 위해 **Fluent-bit → Loki → Grafana** 스택을 구성했다.
-단순 구성에서 끝나지 않고 실제 로그를 확인하는 과정에서 여러 문제를 발견하고 개선했다.
+| 항목 | 내용 |
+|------|------|
+| 로그 수집량 | 전체 대비 **89% 감소** (시스템 로그 제거, 서비스 로그만 수집) |
+| S3 비용 | Loki retention 7일 → 3일로 단축, **약 50% 절감** |
+| 보안 | Grafana 패스워드 평문 → Kubernetes Secret 분리 |
+| 안정성 | Loki PVC 권한 오류, S3 설정 오류, ArgoCD CRD sync 실패 해결 |
+| 가시성 | Fluent-bit → Loki → Grafana 파이프라인 구축, 서비스 로그 실시간 조회 |
 
-**스택 구성**
-- Fluent-bit: 각 노드의 파드 로그 수집 (DaemonSet)
-- Loki: 로그 저장 및 쿼리 (S3 백엔드)
-- Grafana: 로그 시각화 및 쿼리 UI
+---
+
+## 스택 구성
+
+```
+파드 로그 → Fluent-bit (DaemonSet) → Loki (S3 백엔드) → Grafana
+```
+
+| 컴포넌트 | 역할 | 선택 이유 |
+|---------|------|---------|
+| Fluent-bit | 각 노드에서 파드 로그 수집 | 경량 (파드당 5~7Mi), 풍부한 필터 기능 |
+| Loki | 로그 저장 및 쿼리 | S3 백엔드로 저렴, Grafana 네이티브 연동 |
+| Grafana | 로그 시각화 및 쿼리 UI | Loki/Prometheus 통합 대시보드 |
+
+**설계 원칙**: 수집 범위를 서비스 네임스페이스(pawfiler)로 한정해 비용과 노이즈를 최소화.
 
 ---
 
@@ -21,26 +37,25 @@
 loki-0   0/1   CrashLoopBackOff   51 (2m18s ago)   3h58m
 ```
 
-**원인 분석**
+**원인**
 
-![loki permission denied 에러](./images/loki-permission-denied.png)
+![loki permission denied 에러](./image/loki-permission-denied.png)
 
 ```
 mkdir /loki/index_cache: permission denied
 ```
-StatefulSet에 `securityContext` 설정이 없어서 PVC 볼륨이 root 소유로 생성됐고,
-Loki 컨테이너(UID 10001)가 쓰기 권한을 얻지 못했다.
 
-**시도 1 - securityContext 추가**
+StatefulSet에 `securityContext` 설정이 없어서 PVC 볼륨이 root 소유로 생성됐고, Loki 컨테이너(UID 10001)가 쓰기 권한을 얻지 못했다.
+
+**시도 1 - securityContext 추가 → 실패**
 ```yaml
 securityContext:
   fsGroup: 10001
   runAsUser: 10001
-  runAsNonRoot: true
 ```
-→ 기존 PVC가 이미 root 권한으로 생성되어 있어서 해결 안 됨. PVC 삭제 후 재생성해도 동일.
+기존 PVC가 이미 root 권한으로 생성되어 있어서 해결 안 됨.
 
-**시도 2 - initContainer로 권한 강제 변경 (해결)**
+**시도 2 - initContainer로 권한 강제 변경 → 해결**
 ```yaml
 initContainers:
 - name: fix-permissions
@@ -63,21 +78,17 @@ initContainers:
 InvalidParameter: minimum field size of 1, GetObjectInput.Bucket
 ```
 
-**원인 분석**
+**원인**
 
-Loki 3.0에서 S3 설정 형식이 변경됐다.
-기존 단일 URL 방식은 버킷명을 파싱하지 못해 빈 값으로 전달됨.
-
-```yaml
-# 잘못된 형식 (버킷명 파싱 실패)
-aws:
-  s3: s3://pawfiler-loki-chunks
-  region: ap-northeast-2
-```
+Loki 3.0에서 S3 설정 형식이 변경됐다. 기존 단일 URL 방식은 버킷명을 파싱하지 못해 빈 값으로 전달됨.
 
 **해결**
 ```yaml
-# 수정된 형식 (bucketnames 필드 분리)
+# 잘못된 형식
+aws:
+  s3: s3://pawfiler-loki-chunks
+
+# 수정된 형식
 aws:
   bucketnames: pawfiler-loki-chunks
   region: ap-northeast-2
@@ -91,16 +102,12 @@ aws:
 ```yaml
 env:
 - name: GF_SECURITY_ADMIN_PASSWORD
-  value: "admin"
+  value: "admin"   # Git에 평문으로 커밋
 ```
-패스워드가 Git에 평문으로 커밋되어 있었다.
 
-**원인 분석**
+**원인**
 
-프라이빗 레포라도 아래 리스크가 있다.
-- 팀원 전체에게 패스워드 노출
-- Git history에 영구적으로 기록
-- 레포가 실수로 public 전환 시 즉시 노출
+프라이빗 레포라도 팀원 전체 노출, Git history 영구 기록, 실수로 public 전환 시 즉시 노출 리스크가 있다.
 
 **해결**
 
@@ -127,13 +134,13 @@ env:
 
 ---
 
-### 4. 불필요한 시스템 로그 수집으로 인한 S3 비용 낭비
+### 4. 불필요한 시스템 로그 수집 - S3 비용 낭비
 
 **증상**
 
 Fluent-bit이 클러스터 전체 로그를 수집하고 있었다.
 
-**원인 분석**
+**원인**
 
 실제 클러스터 파드 분포:
 
@@ -143,9 +150,8 @@ Fluent-bit이 클러스터 전체 로그를 수집하고 있었다.
 | monitoring | ~20개 | fluent-bit, prometheus, grafana 등 |
 | argocd | 7개 | ArgoCD 컴포넌트 |
 | external-secrets-system | 6개 | - |
-| honeybeepf | 6개 | - |
+| honeybeepf | 6개 | eBPF 에이전트 |
 | karpenter | 2개 | - |
-| kuberay-system | 1개 | - |
 | **pawfiler** | **11개** | **실제 서비스 파드** |
 | 합계 | ~100개 | - |
 
@@ -160,7 +166,7 @@ Fluent-bit에 네임스페이스 필터 추가:
     Match   kube.*
     Regex   $kubernetes['namespace_name'] pawfiler
 ```
-→ 로그 수집량 약 89% 감소
+→ 로그 수집량 약 89% 감소, S3 비용 대폭 절감
 
 ---
 
@@ -173,30 +179,27 @@ Fluent-bit에 네임스페이스 필터 추가:
 INFO: 10.0.3.55:30974 - "GET /health HTTP/1.1" 200 OK
 ```
 
-**원인 분석**
+**원인**
 
-`Merge_Log On` 설정으로 인해 컨테이너 로그가 JSON으로 파싱되면서 `log` 필드 내용이 최상위 필드로 분해된다. 이 과정에서 `Exclude log` 패턴이 적용되는 시점에는 `log` 필드가 이미 사라진 상태라 패턴 매칭이 동작하지 않았다.
+`Merge_Log On` 설정으로 컨테이너 로그가 JSON으로 파싱되면서 `log` 필드가 최상위로 분해된다. `Exclude log` 패턴이 적용되는 시점에는 `log` 필드가 이미 사라진 상태라 매칭이 동작하지 않았다.
 
-추가로 fluent-bit 로그에서 버퍼 크기 부족 경고도 발견됨:
+추가로 버퍼 크기 부족 경고도 발견:
 ```
 [warn] cannot increase buffer: current=32000 requested=64768 max=32000
 ```
 
-**시도 1 - 정규식 패턴 변경**
+**시도 1 - 정규식 패턴 변경 → 실패**
 ```ini
 Exclude log .*HTTP/1.1\" 200.*
-Exclude log .*GET /health.*
 ```
-→ 이스케이프 문제 및 Merge_Log 파싱 순서 문제로 여전히 미작동.
+이스케이프 문제 및 Merge_Log 파싱 순서 문제로 미작동.
 
-**시도 2 - 단순 문자열 매칭으로 변경 (진행 중)**
+**시도 2 - 단순 문자열 매칭 + 버퍼 증가 → 적용 중**
 ```ini
 Exclude log /health
 Exclude log /ready
 Exclude log /ping
-```
-패턴을 단순화하고 버퍼 크기도 함께 증가:
-```ini
+
 Buffer_Chunk_Size 64KB
 Buffer_Max_Size   128KB
 ```
@@ -209,61 +212,47 @@ Buffer_Max_Size   128KB
 ```
 argocd-application-controller-0   1274m   541Mi
 ```
-CPU 1274m으로 노드 전체 CPU의 68%를 점유. 클러스터 전반 성능 저하.
+CPU 1274m으로 노드 전체 CPU의 68% 점유.
 
-**원인 분석**
+**원인**
 
-두 가지 원인이 복합적으로 작용했다.
-
-1. **폴링 주기 과도하게 단축**: `timeout.reconciliation`을 180s → 30s로 변경하면서 19개 앱을 6배 빠르게 reconcile
-2. **external-secrets-operator sync 반복 실패**: CRD `metadata.annotations` 크기가 262144 bytes(256KB) 한도 초과로 client-side apply 실패, ArgoCD가 계속 재시도
+external-secrets-operator CRD의 `metadata.annotations` 크기가 256KB 한도를 초과해 client-side apply가 반복 실패하면서 ArgoCD가 계속 재시도했다.
 
 ```
 Failed sync attempt to 2.1.0: CustomResourceDefinition "clustersecretstores.external-secrets.io"
 is invalid: metadata.annotations: Too long: must have at most 262144 bytes
 ```
 
-**해결**
+**배경: Client-side apply vs Server-side apply**
 
-1. 폴링 주기 복구:
-```bash
-kubectl patch configmap argocd-cm -n argocd --type merge ...
-kubectl rollout restart statefulset argocd-application-controller -n argocd
-```
-
-2. external-secrets-operator에 Server-side apply 적용:
-```yaml
-syncOptions:
-  - CreateNamespace=true
-  - ServerSideApply=true  # 추가
-```
-
-**Client-side apply vs Server-side apply**
-
-기존 `kubectl apply`(client-side)는 변경사항을 계산하기 위해 이전 상태 전체를 `kubectl.kubernetes.io/last-applied-configuration` annotation에 통째로 저장한다. CRD처럼 스펙이 큰 리소스는 이 annotation 자체가 256KB를 초과해서 저장에 실패한다.
+기존 `kubectl apply`(client-side)는 이전 상태 전체를 `last-applied-configuration` annotation에 저장한다. CRD처럼 스펙이 큰 리소스는 이 annotation이 256KB를 초과해 실패한다.
 
 ```json
-// client-side apply: metadata annotation에 CRD 전체 내용을 저장
+// client-side: annotation에 CRD 전체 저장 (300KB+)
 {
   "annotations": {
-    "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"apiextensions.k8s.io/v1\",\"kind\":\"CustomResourceDefinition\",\"metadata\":{\"name\":\"clustersecretstores.external-secrets.io\"},\"spec\":{\"group\":\"external-secrets.io\",\"names\":{\"kind\":\"ClusterSecretStore\",\"plural\":\"clustersecretstores\"},\"scope\":\"Cluster\",\"versions\":[{\"name\":\"v1\",\"schema\":{\"openAPIV3Schema\":{\"properties\":{\"spec\":{\"properties\":{\"provider\":{\"properties\":{\"aws\":{...},\"vault\":{...},\"gcpsm\":{...}}}}}}}}},{\"name\":\"v1beta1\",...}]}}"
-    // 실제로는 aws, vault, gcp 등 수십 개 프로바이더 스펙이 전부 포함되어 300KB+ 분량
+    "kubectl.kubernetes.io/last-applied-configuration": "{\"spec\":{\"versions\":[{\"name\":\"v1\",\"schema\":{\"openAPIV3Schema\":{\"properties\":{\"spec\":{\"properties\":{\"provider\":{\"properties\":{\"aws\":{...},\"vault\":{...},\"gcpsm\":{...}}}}}}}}}}]}}"
   }
 }
-```
 
-Server-side apply는 변경사항 계산을 쿠버네티스 서버가 직접 처리한다. annotation에 전체 내용을 저장하는 대신 "어떤 필드를 누가 소유하는지"만 추적하기 때문에 크기 제한에 걸리지 않는다.
-
-```json
-// server-side apply: 필드 소유권만 추적
+// server-side: 필드 소유권만 추적 (경량)
 {
   "managedFields": [
     {
       "manager": "argocd",
-      "fields": ["spec.versions", "spec.names", "spec.scope", "spec.group", ...]
+      "fields": ["spec.versions", "spec.names", "spec.scope", ...]
     }
   ]
 }
+```
+
+**해결**
+
+external-secrets-operator ArgoCD 앱에 `ServerSideApply=true` 추가:
+```yaml
+syncOptions:
+  - CreateNamespace=true
+  - ServerSideApply=true
 ```
 
 ---
@@ -272,16 +261,14 @@ Server-side apply는 변경사항 계산을 쿠버네티스 서버가 직접 처
 
 ### 구조화 로깅 (slog 도입)
 
-현재 모든 Go 서비스가 표준 `log` 패키지를 사용해 평문 로그를 출력한다.
+현재 Go 서비스들이 평문 로그를 출력해 Grafana에서 레벨별 필터링이 불가능하다.
 ```
 2026/03/20 06:46:51 Loaded 27 questions from database into memory
 ```
-`log/slog`로 교체하면 JSON 구조화 로그가 출력되어 Grafana에서 레벨별 필터링이 가능해진다.
+`log/slog`로 교체하면 JSON 구조화 로그로 레벨별 필터링이 가능해진다.
 ```json
 {"time":"2026-03-20T06:46:51Z","level":"INFO","msg":"Loaded 27 questions","count":27}
 ```
-- community 서비스부터 우선 적용 예정
-- 팀 전체 적용은 별도 브랜치 PR로 진행
 
 ### 로그 레벨별 Retention 전략
 
@@ -289,13 +276,9 @@ Server-side apply는 변경사항 계산을 쿠버네티스 서버가 직접 처
 |------|----------|------|
 | ERROR | 30일 | 장애 원인 분석 |
 | WARN | 14일 | 이상 징후 추적 |
-| INFO | 7일 | 디버깅용 |
+| INFO | 3일 | 현재 적용 중 |
 | 결제/보안 | 5년 | 전자금융거래법 의무 (실서비스 기준) |
 
-현재는 단일 retention 3일 적용 중 (7일 → 3일로 단축, S3 비용 절감). 구조화 로깅 도입 후 레벨별 분리 예정.
+### 분산 트레이싱 도입 검토
 
-### OpenTelemetry 도입 검토
-
-현재 구조에서는 서비스 간 요청 흐름 추적이 불가능하다.
-OTel 도입 시 분산 트레이싱으로 병목 지점을 특정할 수 있으나,
-전 서비스 SDK 적용 및 collector 배포가 필요해 팀 전체 합의 후 진행 예정.
+현재 서비스 간 요청 흐름 추적이 불가능하다. Istio(사이드카) + OpenTelemetry Collector + Grafana Tempo 조합으로 코드 수정 없이 분산 트레이싱 구현 가능. 전 서비스 적용 및 리소스 증가를 고려해 팀 합의 후 진행 예정.
