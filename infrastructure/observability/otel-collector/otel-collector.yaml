@@ -152,7 +152,7 @@ spec:
             awscloudwatchlogs:
               region: ap-northeast-2
               log_group_name: /aws/eks/pawfiler-eks-cluster/pods
-              log_stream_name: ${k8s.namespace.name}/${k8s.pod.name}
+              log_stream_name: "{k8s.namespace.name}/{k8s.pod.name}"
             awsxray:
               region: ap-northeast-2
 
