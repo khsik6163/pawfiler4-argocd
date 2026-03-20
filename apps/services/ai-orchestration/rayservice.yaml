@@ -81,7 +81,7 @@ spec:
             prometheus.io/port: "8080"
         spec:
           nodeSelector:
-            karpenter.sh/capacity-type: on-demand
+            karpenter.sh/capacity-type: spot  # 스팟 노드에만 스케줄
           tolerations:
             - key: "karpenter.sh/disruption"
               operator: "Exists"
@@ -95,11 +95,11 @@ spec:
                 - containerPort: 8000   # Serve
               resources:
                 requests:
-                  cpu: "3"
-                  memory: "6Gi"
+                  cpu: "1"
+                  memory: "3Gi"
                 limits:
-                  cpu: "3"
-                  memory: "6Gi"
+                  cpu: "2"
+                  memory: "5Gi"
               volumeMounts:
                 - name: models
                   mountPath: /mnt/efs/models
