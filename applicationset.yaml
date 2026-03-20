@@ -139,6 +139,7 @@ spec:
         revision: HEAD
         directories:
           - path: infrastructure/observability/prometheus
+          - path: infrastructure/observability/otel-collector
           - path: infrastructure/external-secrets
   template:
     metadata:
