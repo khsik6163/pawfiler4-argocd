@@ -88,7 +88,7 @@ spec:
               effect: "NoSchedule"
           containers:
             - name: ray-head
-              image: pawfiler-serve:latest
+              image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler-serve:latest
               ports:
                 - containerPort: 6379   # Ray GCS
                 - containerPort: 8265   # Dashboard
@@ -150,7 +150,7 @@ spec:
                 effect: "NoSchedule"
             containers:
               - name: ray-worker
-                image: pawfiler-serve:latest
+                image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler-serve:latest
                 resources:
                   requests:
                     cpu: "3"
