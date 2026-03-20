@@ -105,6 +105,23 @@ Fluent-bit이 `/var/log/containers/*.log` 전체를 수집하고 있어서
 ### 원인
 초기 설정에 네임스페이스 필터링이 없었다.
 
+실제 클러스터 파드 분포를 확인한 결과:
+
+| 네임스페이스 | 파드 수 | 비고 |
+|-------------|--------|------|
+| kube-system | ~30개 | aws-node, ebs-csi, kube-proxy 등 시스템 파드 |
+| monitoring | ~20개 | fluent-bit, prometheus, grafana 등 |
+| argocd | 7개 | ArgoCD 컴포넌트 |
+| external-secrets-system | 6개 | - |
+| honeybeepf | 6개 | - |
+| karpenter | 2개 | - |
+| kuberay-system | 1개 | - |
+| **pawfiler** | **11개** | **실제 서비스 파드** |
+| 합계 | ~100개 | - |
+
+필터링 전에는 전체 로그의 약 **89%가 서비스와 무관한 시스템 로그**였다.
+pawfiler 네임스페이스만 수집하도록 변경하면 로그 수집량을 약 89% 감소시킬 수 있다.
+
 ### 해결
 Fluent-bit 설정에 필터 추가:
 ```ini
