@@ -28,8 +28,6 @@ spec:
       - name: pawfiler
         route_prefix: /
         import_path: app:deployment_graph
-        runtime_env:
-          working_dir: /app
 
         deployments:
           - name: shared_model_worker
