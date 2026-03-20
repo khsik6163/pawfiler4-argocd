@@ -51,7 +51,7 @@ data:
         region: ap-northeast-2
 
     limits_config:
-      retention_period: 168h  # 7일
+      retention_period: 72h  # 3일
 
     compactor:
       working_directory: /loki/compactor
