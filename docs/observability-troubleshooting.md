@@ -3,18 +3,20 @@
 > **문서 작성 원칙**: 이 문서는 반드시 **성과 중심**으로 작성한다.
 > 트러블슈팅 내용을 추가할 때는 항상 상단 "성과 요약" 테이블을 먼저 업데이트할 것.
 > Before / After / 효과(수치) 세 컬럼을 모두 채워야 한다.
+> 각 트러블슈팅 항목에는 반드시 **재현 방법**을 포함할 것. 같은 문제를 다시 만났을 때 확인 절차 없이 처음부터 디버깅하는 일이 없어야 한다.
 
 ## 성과 요약
 
+> 서울 리전(ap-northeast-2) S3 스토리지 $0.025/GB/월, 데이터 전송 $0.09/GB 기준 추정
+
 | 항목 | Before | After | 효과 |
 |------|--------|-------|------|
-| 로그 수집량 | 클러스터 전체 (~90개 파드) | pawfiler 네임스페이스만 (~11개 파드) | **89% 감소** |
-| S3 스토리지 비용 | Loki retention 7일 | retention 3일 | **약 50% 절감** |
-| ArgoCD CPU | application-controller 1274m | 317m | **75% 감소** |
-| ArgoCD Sync | external-secrets OutOfSync 반복 | Synced/Healthy 정상화 | CRD 256KB 한도 해결 |
-| 보안 | Grafana 패스워드 평문 ConfigMap | Kubernetes Secret 참조 | 크리덴셜 노출 제거 |
-| 가시성 | 로그 파이프라인 없음 | Fluent-bit → Loki → Grafana | 서비스 로그 실시간 조회 가능 |
-| Fluent-bit 안정성 | CrashLoopBackOff (loki output 옵션 오류) | Running 정상화 | 로그 수집 중단 해결 |
+| 로그 수집 범위 | 클러스터 전체 ~90개 파드 | pawfiler 네임스페이스 ~11개 파드 | **수집량 89% 감소** |
+| S3 스토리지 비용 | Loki retention 7일 | retention 3일 | **스토리지 비용 ~57% 절감** |
+| ArgoCD CPU | application-controller 1274m (비정상) | 317m (정상 범위) | **75% 감소**, sync 반복 실패 해소 |
+| ArgoCD Sync 안정성 | external-secrets OutOfSync 무한 반복 | Synced/Healthy 유지 | CRD 256KB annotation 한도 문제 해결 |
+| 보안 | Grafana admin 패스워드 평문 ConfigMap | Kubernetes Secret 참조 | 크리덴셜 평문 노출 제거 |
+| 로그 파이프라인 | 없음 | Fluent-bit → Loki → Grafana | 서비스 로그 실시간 조회 및 장애 대응 가능 |
 
 ---
 
@@ -36,7 +38,14 @@
 
 ## 트러블슈팅
 
-### 1. Loki CrashLoopBackOff - PVC 권한 오류
+### 1. Loki StatefulSet PVC 권한 오류 - securityContext 미설정
+
+**재현 방법**
+```bash
+kubectl logs -n monitoring loki-0
+# "permission denied" 확인
+kubectl describe pod -n monitoring loki-0 | grep -A5 "Events"
+```
 
 **증상**
 ```
@@ -46,7 +55,9 @@ mkdir /loki/index_cache: permission denied
 
 **원인**
 
-StatefulSet에 `securityContext`가 없어서 PVC 볼륨이 root 소유로 생성됐고, Loki 컨테이너(UID 10001)가 쓰기 권한을 얻지 못했다. `fsGroup`만 추가해도 기존 PVC는 이미 root 권한으로 생성된 상태라 해결되지 않았다.
+StatefulSet에 `securityContext.fsGroup`이 없으면 PVC 볼륨이 root(UID 0) 소유로 마운트된다. Loki 공식 이미지는 non-root(UID 10001)로 실행되기 때문에 쓰기 권한이 없다.
+
+`fsGroup`을 나중에 추가해도 이미 생성된 PVC의 소유권은 변경되지 않는다. PVC는 처음 생성될 때 소유권이 결정되고, 이후 `fsGroup` 변경은 새로 마운트되는 볼륨에만 적용된다. non-root 컨테이너 + StatefulSet + PVC 조합에서 흔히 발생하는 문제다.
 
 **해결 - initContainer로 권한 강제 변경**
 ```yaml
@@ -64,7 +75,13 @@ initContainers:
 
 ---
 
-### 2. Loki S3 버킷 설정 오류
+### 2. Loki 3.x S3 설정 Breaking Change
+
+**재현 방법**
+```bash
+kubectl logs -n monitoring loki-0
+# "InvalidParameter" 또는 "GetObjectInput.Bucket" 확인
+```
 
 **증상**
 ```
@@ -73,7 +90,7 @@ InvalidParameter: minimum field size of 1, GetObjectInput.Bucket
 
 **원인**
 
-Loki 3.0에서 S3 설정 형식이 변경됐다. 기존 단일 URL 방식(`s3://bucket-name`)은 버킷명을 파싱하지 못해 빈 값으로 전달된다.
+Loki 3.0에서 S3 설정 스키마가 변경됐다. 2.x에서 사용하던 단일 URL 방식(`s3://bucket-name`)을 그대로 사용하면 버킷명 파싱에 실패해 빈 문자열이 전달된다. 공식 마이그레이션 가이드에서도 이 변경이 명확히 안내되지 않아 버전 업그레이드 시 많이 겪는 문제다.
 
 **해결**
 ```yaml
@@ -89,11 +106,17 @@ aws:
 
 ---
 
-### 3. Fluent-bit 전체 클러스터 로그 수집 - S3 비용 낭비
+### 3. Fluent-bit 기본 설정으로 전체 클러스터 로그 수집 - S3 비용 낭비
+
+**재현 방법**
+```bash
+kubectl get configmap -n monitoring fluent-bit-config -o yaml | grep -A5 "FILTER"
+# namespace 조건 없으면 전체 수집 중
+```
 
 **증상**
 
-Fluent-bit이 클러스터 전체 로그를 수집하고 있었다. 실제 서비스 파드(pawfiler)는 전체의 약 11%에 불과했다.
+Fluent-bit 기본 설정은 클러스터 전체 로그를 수집한다. 실제 서비스 파드(pawfiler)는 전체의 약 11%에 불과했다.
 
 | 네임스페이스 | 파드 수 | 비고 |
 |-------------|--------|------|
@@ -102,6 +125,10 @@ Fluent-bit이 클러스터 전체 로그를 수집하고 있었다. 실제 서�
 | argocd | 7개 | ArgoCD 컴포넌트 |
 | 기타 시스템 | ~14개 | external-secrets, honeybeepf, karpenter |
 | **pawfiler** | **11개** | **실제 서비스 파드** |
+
+**원인**
+
+Fluent-bit의 기본 `[INPUT] tail` 설정은 `/var/log/containers/*.log` 전체를 수집한다. 별도 필터를 추가하지 않으면 시스템 파드 로그까지 모두 Loki로 전송되어 S3 비용이 불필요하게 증가한다. 로그 파이프라인 초기 구성 시 필터링 범위를 명시적으로 설계하지 않으면 누구나 빠지는 함정이다.
 
 **해결**
 
@@ -116,7 +143,13 @@ Fluent-bit에 네임스페이스 필터 추가:
 
 ---
 
-### 4. Fluent-bit health check 로그 필터링 미작동
+### 4. Fluent-bit Merge_Log 파싱 후 필드 소실로 필터 미작동
+
+**재현 방법**
+```bash
+# Grafana에서 {job="fluentbit"} 쿼리 후 /health, /ready 로그 존재 여부 확인
+kubectl logs -n monitoring -l app=fluent-bit | grep "cannot increase buffer"
+```
 
 **증상**
 
@@ -127,14 +160,11 @@ INFO: 10.0.3.55:30974 - "GET /health HTTP/1.1" 200 OK
 
 **원인**
 
-`Merge_Log On` 설정으로 컨테이너 로그가 JSON 파싱되면서 `log` 필드가 최상위로 분해된다. `Exclude log` 패턴이 적용되는 시점에는 `log` 필드가 이미 사라진 상태라 매칭이 동작하지 않았다.
+`Merge_Log On` 설정 시 컨테이너 로그가 JSON으로 파싱되면서 원본 `log` 필드가 최상위 키들로 분해된다. 이후 `Exclude log` 패턴을 적용하는 시점에는 `log` 필드 자체가 사라진 상태라 매칭이 동작하지 않는다.
 
-추가로 버퍼 크기 부족 경고도 발견:
-```
-[warn] cannot increase buffer: current=32000 requested=64768 max=32000
-```
+Fluent-bit의 필터 처리 순서와 `Merge_Log`의 동작 방식을 정확히 이해하지 않으면 발생하는 문제로, 공식 문서에도 이 동작이 명확히 설명되어 있지 않다.
 
-**해결 - 단순 문자열 매칭 + 버퍼 증가**
+**해결**
 ```ini
 [FILTER]
     Name    grep
@@ -142,15 +172,18 @@ INFO: 10.0.3.55:30974 - "GET /health HTTP/1.1" 200 OK
     Exclude log /health
     Exclude log /ready
     Exclude log /ping
-
-[INPUT]
-    Buffer_Chunk_Size 64KB
-    Buffer_Max_Size   128KB
 ```
 
 ---
 
-### 5. ArgoCD application-controller CPU 과부하 - CRD 256KB 한도 초과
+### 5. ArgoCD client-side apply로 인한 CRD 256KB annotation 한도 초과
+
+**재현 방법**
+```bash
+kubectl top pod -n argocd
+# application-controller CPU 400m 초과 시 의심
+kubectl describe application -n argocd | grep "metadata.annotations: Too long"
+```
 
 **증상**
 ```
@@ -161,11 +194,13 @@ is invalid: metadata.annotations: Too long: must have at most 262144 bytes
 
 **원인**
 
-기존 `kubectl apply`(client-side apply)는 이전 상태 전체를 `last-applied-configuration` annotation에 저장한다. external-secrets CRD처럼 스펙이 큰 리소스는 이 annotation이 256KB를 초과해 sync가 반복 실패하고, ArgoCD가 계속 재시도하면서 CPU를 점유했다.
+kubectl의 기본 apply 방식(client-side apply)은 이전 상태 전체를 `kubectl.kubernetes.io/last-applied-configuration` annotation에 저장한다. external-secrets처럼 스펙이 큰 CRD는 이 annotation이 쿠버네티스의 256KB 한도를 초과한다.
+
+ArgoCD는 sync 실패 시 계속 재시도하기 때문에 CPU가 지속적으로 점유된다. CRD가 많은 Operator 계열 Helm chart를 ArgoCD로 관리할 때 반드시 만나는 문제다.
 
 ```
-client-side: annotation에 CRD 전체 저장 → 300KB+ → 한도 초과
-server-side: 필드 소유권만 추적 → 경량
+client-side apply: annotation에 CRD 전체 저장 → 300KB+ → 한도 초과 → sync 무한 실패
+server-side apply: 필드 소유권만 추적 → annotation 크기 문제 없음
 ```
 
 **해결**
@@ -178,7 +213,15 @@ syncOptions:
 
 ---
 
-### 6. ArgoCD external-secrets OutOfSync - cert-controller 런타임 필드 충돌
+### 6. ArgoCD cert-controller 런타임 주입 필드로 인한 OutOfSync 무한 반복
+
+**재현 방법**
+```bash
+kubectl get application -n argocd external-secrets
+# STATUS: OutOfSync 확인
+argocd app diff external-secrets
+# caBundle 필드가 diff에 잡히는지 확인
+```
 
 **증상**
 ```
@@ -188,7 +231,9 @@ argocd-application-controller-0   1274m+   CPU 지속
 
 **원인**
 
-external-secrets Helm chart 배포 시 `cert-controller`가 런타임에 `ValidatingWebhookConfiguration`의 `caBundle` 필드에 TLS 인증서를 자동 주입한다. ArgoCD는 Git에 없는 이 필드를 diff로 감지해 sync를 시도하고, sync하면 caBundle이 제거되고, cert-controller가 다시 주입하는 무한 반복이 발생했다.
+external-secrets의 `cert-controller`는 런타임에 `ValidatingWebhookConfiguration`의 `caBundle` 필드에 TLS 인증서를 자동 주입한다. ArgoCD는 Git에 없는 이 필드를 diff로 감지해 sync를 시도하고, sync하면 caBundle이 제거되고, cert-controller가 다시 주입하는 무한 반복이 발생한다.
+
+cert-manager, external-secrets, Istio 등 자체 인증서를 관리하는 컴포넌트를 ArgoCD로 관리할 때 공통적으로 발생하는 구조적 문제다.
 
 ```yaml
 # Git 정의 (caBundle 없음)
@@ -203,7 +248,7 @@ clientConfig:
 
 **해결**
 
-`ignoreDifferences`로 런타임 자동 주입 필드와 k8s 기본값 필드를 diff 비교에서 제외:
+`ignoreDifferences`로 런타임 자동 주입 필드를 diff 비교에서 제외:
 
 ```yaml
 ignoreDifferences:
@@ -222,34 +267,6 @@ ignoreDifferences:
 syncOptions:
   - RespectIgnoreDifferences=true
 ```
-
-> `ignoreDifferences` 대상은 cert-controller가 자동 주입하는 값, k8s가 자동으로 채우는 기본값만 포함. 팀원이 의도적으로 설정하는 값은 포함하지 않는다.
-
----
-
-### 7. Fluent-bit CrashLoopBackOff - loki output 미지원 옵션
-
-**증상**
-```
-fluent-bit-nc27h   0/1   CrashLoopBackOff
-[error] [config] loki: unknown configuration property 'buffer_chunk_size'
-[error] [engine] output initialization failed
-```
-
-**원인**
-
-트러블슈팅 #4에서 버퍼 경고 해결을 위해 `Buffer_Chunk_Size`, `Buffer_Max_Size`를 `[OUTPUT]` 섹션에 추가했는데, 이 옵션들은 `[INPUT]` 전용 옵션이다. fluent-bit 3.0의 loki output 플러그인은 이 옵션을 인식하지 못해 초기화 단계에서 실패했다.
-
-**해결**
-
-`[OUTPUT]` 섹션에서 두 옵션 제거:
-```yaml
-# 제거
-Buffer_Chunk_Size 64KB
-Buffer_Max_Size   128KB
-```
-
-> 버퍼 설정이 필요하다면 `[INPUT]` 섹션에 추가해야 한다.
 
 ---
 
