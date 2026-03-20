@@ -47,7 +47,7 @@ data:
         active_index_directory: /loki/index
         cache_location: /loki/index_cache
       aws:
-        s3: s3://pawfiler-loki-chunks
+        bucketnames: pawfiler-loki-chunks
         region: ap-northeast-2
 
     limits_config:
