@@ -1,4 +1,12 @@
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grafana
+  namespace: monitoring
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/pawfiler-grafana-amp
+---
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: grafana-datasources
@@ -12,6 +20,14 @@ data:
         url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
         access: proxy
         isDefault: true
+      - name: AMP
+        type: prometheus
+        url: https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836
+        access: proxy
+        jsonData:
+          sigV4Auth: true
+          sigV4Region: ap-northeast-2
+          sigV4AuthType: default
       - name: Loki
         type: loki
         url: http://loki.monitoring.svc.cluster.local:3100
@@ -50,6 +66,7 @@ spec:
       labels:
         app: grafana
     spec:
+      serviceAccountName: grafana
       securityContext:
         fsGroup: 472
         runAsUser: 472
@@ -64,6 +81,8 @@ spec:
           value: "admin"
         - name: GF_PATHS_PROVISIONING
           value: /etc/grafana/provisioning
+        - name: GF_AUTH_SIGV4_AUTH_ENABLED
+          value: "true"
         volumeMounts:
         - name: datasources
           mountPath: /etc/grafana/provisioning/datasources
