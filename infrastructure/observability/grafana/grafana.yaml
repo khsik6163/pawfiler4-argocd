@@ -117,20 +117,7 @@ spec:
         configMap:
           name: grafana-dashboards-provider
       - name: storage
-        persistentVolumeClaim:
-          claimName: grafana-pvc
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: grafana-pvc
-  namespace: monitoring
-spec:
-  accessModes: ["ReadWriteOnce"]
-  storageClassName: gp2
-  resources:
-    requests:
-      storage: 10Gi
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
