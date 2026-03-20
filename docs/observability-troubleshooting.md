@@ -203,6 +203,44 @@ Buffer_Max_Size   128KB
 
 ---
 
+### 6. ArgoCD application-controller CPU 과부하
+
+**증상**
+```
+argocd-application-controller-0   1274m   541Mi
+```
+CPU 1274m으로 노드 전체 CPU의 68%를 점유. 클러스터 전반 성능 저하.
+
+**원인 분석**
+
+두 가지 원인이 복합적으로 작용했다.
+
+1. **폴링 주기 과도하게 단축**: `timeout.reconciliation`을 180s → 30s로 변경하면서 19개 앱을 6배 빠르게 reconcile
+2. **external-secrets-operator sync 반복 실패**: CRD `metadata.annotations` 크기가 262144 bytes(256KB) 한도 초과로 client-side apply 실패, ArgoCD가 계속 재시도
+
+```
+Failed sync attempt to 2.1.0: CustomResourceDefinition "clustersecretstores.external-secrets.io"
+is invalid: metadata.annotations: Too long: must have at most 262144 bytes
+```
+
+**해결**
+
+1. 폴링 주기 복구:
+```bash
+kubectl patch configmap argocd-cm -n argocd --type merge ...
+kubectl rollout restart statefulset argocd-application-controller -n argocd
+```
+
+2. external-secrets-operator에 Server-side apply 적용:
+```yaml
+syncOptions:
+  - CreateNamespace=true
+  - ServerSideApply=true  # 추가
+```
+CRD가 너무 커서 client-side apply로 패치 불가 → server-side apply로 전환하면 annotation 크기 제한 우회 가능.
+
+---
+
 ## 향후 개선 사항
 
 ### 구조화 로깅 (slog 도입)
