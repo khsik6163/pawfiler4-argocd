@@ -65,16 +65,13 @@ data:
         Match   kube.*
         Regex   $kubernetes['namespace_name'] pawfiler
 
-    # health check / 정상 응답 노이즈 제거
+    # health check / 정상 응답 노이즈 제거 (Merge_Log On으로 파싱된 필드 기준)
     [FILTER]
         Name    grep
         Match   kube.*
-        Exclude log .*GET /health.*
-        Exclude log .*GET /ready.*
-        Exclude log .*GET /ping.*
-        Exclude log .*"status":200.*
-        Exclude log .*" 200 .*
-        Exclude log .*HTTP/1.1\" 200.*
+        Exclude log /health
+        Exclude log /ready
+        Exclude log /ping
 
     [OUTPUT]
         Name            loki
@@ -84,6 +81,11 @@ data:
         Labels          job=fluentbit, namespace=$kubernetes['namespace_name'], pod=$kubernetes['pod_name'], container=$kubernetes['container_name']
         Line_Format     json
         Auto_Kubernetes_Labels On
+        Http_User       ""
+        Http_Passwd     ""
+        Tls             Off
+        Buffer_Chunk_Size 64KB
+        Buffer_Max_Size   128KB
 
   parsers.conf: |
     [PARSER]
