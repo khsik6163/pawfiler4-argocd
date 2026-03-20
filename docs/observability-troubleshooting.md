@@ -237,7 +237,34 @@ syncOptions:
   - CreateNamespace=true
   - ServerSideApply=true  # 추가
 ```
-CRD가 너무 커서 client-side apply로 패치 불가 → server-side apply로 전환하면 annotation 크기 제한 우회 가능.
+
+**Client-side apply vs Server-side apply**
+
+기존 `kubectl apply`(client-side)는 변경사항을 계산하기 위해 이전 상태 전체를 `kubectl.kubernetes.io/last-applied-configuration` annotation에 통째로 저장한다. CRD처럼 스펙이 큰 리소스는 이 annotation 자체가 256KB를 초과해서 저장에 실패한다.
+
+```json
+// client-side apply: metadata annotation에 CRD 전체 내용을 저장
+{
+  "annotations": {
+    "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"apiextensions.k8s.io/v1\",\"kind\":\"CustomResourceDefinition\",\"metadata\":{\"name\":\"clustersecretstores.external-secrets.io\"},\"spec\":{\"group\":\"external-secrets.io\",\"names\":{\"kind\":\"ClusterSecretStore\",\"plural\":\"clustersecretstores\"},\"scope\":\"Cluster\",\"versions\":[{\"name\":\"v1\",\"schema\":{\"openAPIV3Schema\":{\"properties\":{\"spec\":{\"properties\":{\"provider\":{\"properties\":{\"aws\":{...},\"vault\":{...},\"gcpsm\":{...}}}}}}}}},{\"name\":\"v1beta1\",...}]}}"
+    // 실제로는 aws, vault, gcp 등 수십 개 프로바이더 스펙이 전부 포함되어 300KB+ 분량
+  }
+}
+```
+
+Server-side apply는 변경사항 계산을 쿠버네티스 서버가 직접 처리한다. annotation에 전체 내용을 저장하는 대신 "어떤 필드를 누가 소유하는지"만 추적하기 때문에 크기 제한에 걸리지 않는다.
+
+```json
+// server-side apply: 필드 소유권만 추적
+{
+  "managedFields": [
+    {
+      "manager": "argocd",
+      "fields": ["spec.versions", "spec.names", "spec.scope", "spec.group", ...]
+    }
+  ]
+}
+```
 
 ---
 
@@ -265,7 +292,7 @@ CRD가 너무 커서 client-side apply로 패치 불가 → server-side apply로
 | INFO | 7일 | 디버깅용 |
 | 결제/보안 | 5년 | 전자금융거래법 의무 (실서비스 기준) |
 
-현재는 단일 retention 7일 적용 중. 구조화 로깅 도입 후 레벨별 분리 예정.
+현재는 단일 retention 3일 적용 중 (7일 → 3일로 단축, S3 비용 절감). 구조화 로깅 도입 후 레벨별 분리 예정.
 
 ### OpenTelemetry 도입 검토
 
