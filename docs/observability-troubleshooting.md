@@ -175,21 +175,30 @@ INFO: 10.0.3.55:30974 - "GET /health HTTP/1.1" 200 OK
 
 **원인 분석**
 
-chat-bot-service가 Python FastAPI로 구현되어 있어 로그 형식이 Go 서비스와 달랐다.
-기존 패턴 `.*GET /health.*`으로는 걸러지지 않는 케이스가 있었고,
-`Merge_Log On` 설정으로 JSON 파싱 후 필터가 적용되는 순서 문제도 있었다.
+`Merge_Log On` 설정으로 인해 컨테이너 로그가 JSON으로 파싱되면서 `log` 필드 내용이 최상위 필드로 분해된다. 이 과정에서 `Exclude log` 패턴이 적용되는 시점에는 `log` 필드가 이미 사라진 상태라 패턴 매칭이 동작하지 않았다.
 
-**해결**
+추가로 fluent-bit 로그에서 버퍼 크기 부족 경고도 발견됨:
+```
+[warn] cannot increase buffer: current=32000 requested=64768 max=32000
+```
 
-HTTP 200 응답 전체를 커버하는 패턴 추가:
+**시도 1 - 정규식 패턴 변경**
 ```ini
-[FILTER]
-    Name    grep
-    Match   kube.*
-    Exclude log .*GET /health.*
-    Exclude log .*GET /ready.*
-    Exclude log .*GET /ping.*
-    Exclude log .*HTTP/1.1\" 200.*
+Exclude log .*HTTP/1.1\" 200.*
+Exclude log .*GET /health.*
+```
+→ 이스케이프 문제 및 Merge_Log 파싱 순서 문제로 여전히 미작동.
+
+**시도 2 - 단순 문자열 매칭으로 변경 (진행 중)**
+```ini
+Exclude log /health
+Exclude log /ready
+Exclude log /ping
+```
+패턴을 단순화하고 버퍼 크기도 함께 증가:
+```ini
+Buffer_Chunk_Size 64KB
+Buffer_Max_Size   128KB
 ```
 
 ---
