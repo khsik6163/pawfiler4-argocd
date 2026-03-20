@@ -318,6 +318,65 @@ syncOptions:
 
 ---
 
+### 8. ArgoCD external-secrets Application 이름 불일치 - sync 실패 지속
+
+**증상**
+```
+external-secrets-operator   OutOfSync   Healthy
+Skipping auto-sync: already attempted sync to 2.1.0 with timeout 5s
+argocd-application-controller-0   1274m+   CPU 지속
+```
+
+**원인**
+
+ArgoCD Application 이름(`external-secrets-operator`)과 클러스터에 이미 존재하는 Helm release 이름(`external-secrets`)이 달랐다.
+
+ArgoCD는 Helm 배포 시 Application 이름을 Helm release 이름으로 사용한다. 이름이 다르면 기존 release를 인수하지 못하고 새 release로 같은 리소스를 배포하려 시도한다. CRD, Deployment, ValidatingWebhookConfiguration 등이 이미 존재하는데 다른 release가 소유권을 주장하면서 충돌이 발생했다.
+
+```
+# 클러스터 실제 Helm release
+sh.helm.release.v1.external-secrets.v1
+
+# ArgoCD Application 이름 → Helm release 이름으로 사용
+metadata:
+  name: external-secrets-operator  ← 불일치
+```
+
+**해결 순서**
+
+리소스 보호를 위해 단계적으로 진행:
+
+1단계 - prune 비활성화 (이름 변경 중 리소스 삭제 방지):
+```yaml
+syncPolicy:
+  automated:
+    prune: false
+```
+
+2단계 - Application 이름을 기존 Helm release 이름과 일치시킴:
+```yaml
+metadata:
+  name: external-secrets  # external-secrets-operator → external-secrets
+```
+
+3단계 - prune 복구 + retry 설정 추가:
+```yaml
+syncPolicy:
+  automated:
+    prune: true
+    selfHeal: true
+  retry:
+    limit: 5
+    backoff:
+      duration: 5s
+      factor: 2
+      maxDuration: 3m
+```
+
+> ArgoCD Application 이름 = Helm release 이름. 처음 배포 시 반드시 일치시킬 것.
+
+---
+
 ## 향후 개선 사항
 
 ### 구조화 로깅 (slog 도입)
