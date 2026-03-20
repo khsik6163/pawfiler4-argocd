@@ -69,12 +69,11 @@ data:
     [FILTER]
         Name    grep
         Match   kube.*
-        Exclude log .*GET /health.*
-        Exclude log .*GET /ready.*
-        Exclude log .*GET /ping.*
-        Exclude log .*"status":200.*
-        Exclude log .*" 200 .*
-        Exclude log .*HTTP/1.1\" 200.*
+        Exclude log GET /health
+        Exclude log GET /ready
+        Exclude log GET /ping
+        Exclude log "status":200
+        Exclude log HTTP/1.1" 200
 
     [OUTPUT]
         Name            loki
