@@ -288,7 +288,7 @@ ArgoCD가 이 diff를 감지 → sync 시도 → caBundle 제거 → cert-contro
 
 **해결**
 
-`ignoreDifferences`로 런타임 자동 주입 필드를 diff 비교에서 제외:
+`ignoreDifferences`로 런타임 자동 주입 필드와 k8s 기본값 필드를 diff 비교에서 제외:
 
 ```yaml
 ignoreDifferences:
@@ -301,11 +301,20 @@ ignoreDifferences:
     kind: Deployment
     jsonPointers:
       - /spec/template/metadata/annotations  # 런타임 annotation
+      - /spec/progressDeadlineSeconds        # k8s 기본값 (600)
+      - /spec/revisionHistoryLimit           # k8s 기본값 (10)
+      - /spec/strategy                       # k8s 기본값 (RollingUpdate)
 syncOptions:
   - RespectIgnoreDifferences=true  # ignoreDifferences가 실제로 적용되도록
 ```
 
-> `ignoreDifferences`는 "사람이 설정하는 값"이 아닌 "시스템이 런타임에 자동 주입하는 값"에만 사용한다. 팀원 설정이 무시될 위험 없음.
+**ignoreDifferences 사용 기준**
+
+무시하는 필드가 두 종류야:
+- `caBundle` - cert-controller가 런타임에 자동 주입하는 TLS 인증서
+- `progressDeadlineSeconds`, `revisionHistoryLimit`, `strategy` - Helm chart에 명시하지 않아도 k8s가 자동으로 채우는 기본값
+
+둘 다 "사람이 의도적으로 설정하는 값"이 아니라서 팀원 설정이 무시될 위험 없음.
 
 ---
 
