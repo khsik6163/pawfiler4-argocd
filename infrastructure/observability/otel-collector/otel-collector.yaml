@@ -13,6 +13,9 @@ spec:
       values: |
         mode: daemonset
 
+        image:
+          repository: otel/opentelemetry-collector-contrib
+
         serviceAccount:
           create: true
           name: otel-collector
