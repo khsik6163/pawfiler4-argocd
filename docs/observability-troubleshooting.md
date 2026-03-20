@@ -25,7 +25,7 @@ error initialising module: store
 PVC는 마운트됐지만 Loki 컨테이너가 `/loki` 디렉토리에 쓰기 권한이 없었다.
 StatefulSet에 `securityContext`의 `fsGroup` 설정이 누락되어 있었다.
 
-### 해결
+### 해결 시도 1 - securityContext 추가
 `loki.yaml` StatefulSet spec에 securityContext 추가:
 ```yaml
 securityContext:
@@ -33,6 +33,23 @@ securityContext:
   runAsUser: 10001
   runAsNonRoot: true
 ```
+→ 기존 PVC 볼륨이 root 권한으로 생성되어 있어서 fsGroup만으로는 해결 안 됨.
+PVC 삭제 후 재생성해도 `/loki/compactor: permission denied` 에러 지속.
+
+### 해결 시도 2 - initContainer로 권한 강제 변경
+파드 시작 전 root로 디렉토리 권한을 변경하는 initContainer 추가:
+```yaml
+initContainers:
+- name: fix-permissions
+  image: busybox
+  command: ["sh", "-c", "chown -R 10001:10001 /loki"]
+  volumeMounts:
+  - name: storage
+    mountPath: /loki
+  securityContext:
+    runAsUser: 0
+```
+→ PVC 권한 문제를 근본적으로 해결. Loki 컨테이너 시작 전 볼륨 소유권을 10001로 변경.
 
 ---
 
