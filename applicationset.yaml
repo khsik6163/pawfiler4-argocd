@@ -1,3 +1,4 @@
+# 서비스 앱 (pawfiler namespace)
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -27,10 +28,11 @@ spec:
           prune: true
           selfHeal: true
 ---
+# 인그레스 (pawfiler namespace)
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
-  name: pawfiler-infrastructure
+  name: pawfiler-ingress
   namespace: argocd
 spec:
   generators:
@@ -39,7 +41,65 @@ spec:
         revision: HEAD
         directories:
           - path: infrastructure/ingress
+  template:
+    metadata:
+      name: "pawfiler-infra-{{path.basename}}"
+    spec:
+      project: default
+      source:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        targetRevision: HEAD
+        path: "{{path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: pawfiler
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+---
+# Karpenter (karpenter namespace)
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: pawfiler-karpenter
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        revision: HEAD
+        directories:
           - path: infrastructure/karpenter
+  template:
+    metadata:
+      name: "pawfiler-infra-{{path.basename}}"
+    spec:
+      project: default
+      source:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        targetRevision: HEAD
+        path: "{{path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: karpenter
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+---
+# 모니터링/옵저버빌리티 raw 매니페스트 (monitoring namespace)
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: pawfiler-monitoring
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        revision: HEAD
+        directories:
           - path: infrastructure/observability/loki
           - path: infrastructure/observability/fluent-bit
           - path: infrastructure/observability/grafana
@@ -54,7 +114,7 @@ spec:
         path: "{{path}}"
       destination:
         server: https://kubernetes.default.svc
-        namespace: pawfiler
+        namespace: monitoring
       syncPolicy:
         automated:
           prune: true
