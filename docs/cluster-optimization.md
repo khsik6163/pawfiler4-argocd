@@ -1,13 +1,20 @@
 # EKS 클러스터 최적화 트러블슈팅
 
+> **문서 작성 원칙**: 이 문서는 반드시 **성과 중심**으로 작성한다.
+> 트러블슈팅 내용을 추가할 때는 항상 상단 "성과 요약" 테이블을 먼저 업데이트할 것.
+> Before / After / 효과(수치) 세 컬럼을 모두 채워야 한다.
+
 ## 성과 요약
 
-| 항목 | 개선 전 | 개선 후 |
-|------|--------|--------|
-| 노드 수 | 7개 | 5개 (온디맨드 2 + Karpenter spot 3) |
-| Cluster Autoscaler | IAM Role 고아 리소스 존재 | 완전 제거 |
-| node-group-spot | Karpenter와 중복 운영 | 제거, Karpenter 단일 관리 |
-| nvidia-device-plugin | 전체 노드 6개에 배포 | GPU 노드 1개로 한정 |
+| 항목 | Before | After | 효과 |
+|------|--------|-------|------|
+| 노드 수 | 7개 | 5개 | **노드 2개 제거, 비용 절감** |
+| Cluster Autoscaler IAM | 고아 리소스 잔존 | 완전 제거 | 불필요한 AWS 리소스 정리 |
+| node-group-spot | Karpenter와 중복 운영 | 제거, Karpenter 단일 관리 | 오토스케일러 이중화 제거 |
+| nvidia-device-plugin | 전체 노드 6개에 배포 | GPU 노드 1개로 한정 | 파드 슬롯 낭비 제거 |
+| honeybeepf 메모리 | request 512Mi (실사용 13~28Mi) | request 128Mi | **노드당 384Mi 회수** |
+| admin DB 크리덴셜 | 평문 패스워드 하드코딩 | ExternalSecret 참조 | 보안 취약점 제거 |
+| pawfiler-base | Degraded (ClusterSecretStore not found) | Synced/Healthy | ExternalSecret 정상화 |
 
 ---
 

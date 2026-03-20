@@ -1,14 +1,20 @@
 # Observability 스택 구축 및 트러블슈팅
 
+> **문서 작성 원칙**: 이 문서는 반드시 **성과 중심**으로 작성한다.
+> 트러블슈팅 내용을 추가할 때는 항상 상단 "성과 요약" 테이블을 먼저 업데이트할 것.
+> Before / After / 효과(수치) 세 컬럼을 모두 채워야 한다.
+
 ## 성과 요약
 
-| 항목 | 내용 |
-|------|------|
-| 로그 수집량 | 전체 대비 **89% 감소** (시스템 로그 제거, 서비스 로그만 수집) |
-| S3 비용 | Loki retention 7일 → 3일로 단축, **약 50% 절감** |
-| ArgoCD 안정성 | application-controller CPU 1274m → 317m (**75% 감소**), external-secrets Sync 정상화 |
-| 보안 | Grafana 관리자 패스워드 Kubernetes Secret으로 분리 |
-| 가시성 | Fluent-bit → Loki → Grafana 파이프라인 구축, 서비스 로그 실시간 조회 |
+| 항목 | Before | After | 효과 |
+|------|--------|-------|------|
+| 로그 수집량 | 클러스터 전체 (~90개 파드) | pawfiler 네임스페이스만 (~11개 파드) | **89% 감소** |
+| S3 스토리지 비용 | Loki retention 7일 | retention 3일 | **약 50% 절감** |
+| ArgoCD CPU | application-controller 1274m | 317m | **75% 감소** |
+| ArgoCD Sync | external-secrets OutOfSync 반복 | Synced/Healthy 정상화 | CRD 256KB 한도 해결 |
+| 보안 | Grafana 패스워드 평문 ConfigMap | Kubernetes Secret 참조 | 크리덴셜 노출 제거 |
+| 가시성 | 로그 파이프라인 없음 | Fluent-bit → Loki → Grafana | 서비스 로그 실시간 조회 가능 |
+| Fluent-bit 안정성 | CrashLoopBackOff (loki output 옵션 오류) | Running 정상화 | 로그 수집 중단 해결 |
 
 ---
 
@@ -218,6 +224,32 @@ syncOptions:
 ```
 
 > `ignoreDifferences` 대상은 cert-controller가 자동 주입하는 값, k8s가 자동으로 채우는 기본값만 포함. 팀원이 의도적으로 설정하는 값은 포함하지 않는다.
+
+---
+
+### 7. Fluent-bit CrashLoopBackOff - loki output 미지원 옵션
+
+**증상**
+```
+fluent-bit-nc27h   0/1   CrashLoopBackOff
+[error] [config] loki: unknown configuration property 'buffer_chunk_size'
+[error] [engine] output initialization failed
+```
+
+**원인**
+
+트러블슈팅 #4에서 버퍼 경고 해결을 위해 `Buffer_Chunk_Size`, `Buffer_Max_Size`를 `[OUTPUT]` 섹션에 추가했는데, 이 옵션들은 `[INPUT]` 전용 옵션이다. fluent-bit 3.0의 loki output 플러그인은 이 옵션을 인식하지 못해 초기화 단계에서 실패했다.
+
+**해결**
+
+`[OUTPUT]` 섹션에서 두 옵션 제거:
+```yaml
+# 제거
+Buffer_Chunk_Size 64KB
+Buffer_Max_Size   128KB
+```
+
+> 버퍼 설정이 필요하다면 `[INPUT]` 섹션에 추가해야 한다.
 
 ---
 
