@@ -5,3 +5,4 @@ resources:
   - admin-service.yaml
   - deployment.yaml
   - hpa.yaml
+  - db-credentials-external-secret.yaml

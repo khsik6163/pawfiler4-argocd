@@ -160,7 +160,7 @@ kubectl annotate externalsecret auth-credentials-external -n pawfiler force-sync
 `cluster-secret-store.yaml`, `argocd-repo-external-secret.yaml`, `applicationset.yaml` 세 파일은 ArgoCD 부트스트랩 특성상 수동 apply가 불가피하다. 클러스터 재구성 시 반드시 이 순서로 적용해야 한다:
 
 ```
-1. kubectl apply -f infrastructure/cluster-secret-store.yaml
-2. kubectl apply -f infrastructure/argocd-repo-external-secret.yaml
+1. kubectl apply -f cluster-secret-store.yaml
+2. kubectl apply -f argocd-repo-external-secret.yaml
 3. kubectl apply -f applicationset.yaml
 ```
