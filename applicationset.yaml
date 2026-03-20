@@ -138,7 +138,7 @@ spec:
         repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
         revision: HEAD
         directories:
-          - path: infrastructure/monitoring
+          - path: infrastructure/observability/prometheus
           - path: infrastructure/external-secrets
   template:
     metadata:
