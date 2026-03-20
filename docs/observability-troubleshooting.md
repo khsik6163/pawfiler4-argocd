@@ -257,6 +257,58 @@ syncOptions:
 
 ---
 
+### 7. ArgoCD external-secrets-operator OutOfSync - ignoreDifferences 적용
+
+**증상**
+```
+external-secrets-operator   OutOfSync   Healthy
+argocd-application-controller-0   1274m   (정상 200~400m)
+```
+
+**원인**
+
+external-secrets Helm chart가 배포될 때 `cert-controller`가 런타임에 `ValidatingWebhookConfiguration`의 `caBundle` 필드에 TLS 인증서를 자동 주입한다. ArgoCD는 Git 정의에 없는 이 필드를 diff로 감지해 계속 OutOfSync로 표시하고 재시도한다.
+
+```
+# Git 정의 (caBundle 없음)
+webhooks:
+  - name: validate.externalsecret.io
+    clientConfig:
+      service: ...
+
+# 클러스터 실제 상태 (cert-controller가 자동 주입)
+webhooks:
+  - name: validate.externalsecret.io
+    clientConfig:
+      caBundle: LS0tLS1CRUdJTi...  # 런타임 자동 생성값
+      service: ...
+```
+
+ArgoCD가 이 diff를 감지 → sync 시도 → caBundle 제거 → cert-controller가 다시 주입 → 무한 반복 → CPU 과부하
+
+**해결**
+
+`ignoreDifferences`로 런타임 자동 주입 필드를 diff 비교에서 제외:
+
+```yaml
+ignoreDifferences:
+  - group: admissionregistration.k8s.io
+    kind: ValidatingWebhookConfiguration
+    jsonPointers:
+      - /webhooks/0/clientConfig/caBundle   # cert-controller 자동 주입 TLS 인증서
+      - /webhooks/1/clientConfig/caBundle
+  - group: apps
+    kind: Deployment
+    jsonPointers:
+      - /spec/template/metadata/annotations  # 런타임 annotation
+syncOptions:
+  - RespectIgnoreDifferences=true  # ignoreDifferences가 실제로 적용되도록
+```
+
+> `ignoreDifferences`는 "사람이 설정하는 값"이 아닌 "시스템이 런타임에 자동 주입하는 값"에만 사용한다. 팀원 설정이 무시될 위험 없음.
+
+---
+
 ## 향후 개선 사항
 
 ### 구조화 로깅 (slog 도입)
