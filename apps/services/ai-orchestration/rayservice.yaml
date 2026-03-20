@@ -60,6 +60,8 @@ spec:
               min_replicas: 1
               max_replicas: 2
               target_ongoing_requests: 16
+            ray_actor_options:
+              num_cpus: 0.5
 
   rayClusterConfig:
     rayVersion: "2.41.0"
