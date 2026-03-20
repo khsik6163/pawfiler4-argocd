@@ -49,7 +49,25 @@ initContainers:
   securityContext:
     runAsUser: 0
 ```
-→ PVC 권한 문제를 근본적으로 해결. Loki 컨테이너 시작 전 볼륨 소유권을 10001로 변경.
+→ PVC 권한 문제 해결. 그러나 새로운 에러 발생:
+```
+InvalidParameter: minimum field size of 1, GetObjectInput.Bucket
+```
+
+### 해결 시도 3 - S3 설정 형식 수정
+Loki 3.0에서 `storage_config.aws.s3` 단일 URL 형식이 deprecated됨.
+`bucketnames`와 `region`을 분리해서 설정해야 함:
+```yaml
+# 잘못된 형식
+aws:
+  s3: s3://pawfiler-loki-chunks
+  region: ap-northeast-2
+
+# 수정된 형식
+aws:
+  bucketnames: pawfiler-loki-chunks
+  region: ap-northeast-2
+```
 
 ---
 
