@@ -81,9 +81,6 @@ data:
         Labels          job=fluentbit, namespace=$kubernetes['namespace_name'], pod=$kubernetes['pod_name'], container=$kubernetes['container_name']
         Line_Format     json
         Auto_Kubernetes_Labels On
-        Http_User       ""
-        Http_Passwd     ""
-        Tls             Off
         Buffer_Chunk_Size 64KB
         Buffer_Max_Size   128KB
 
