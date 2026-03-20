@@ -98,3 +98,69 @@ GPU NodePool 노드 1개에만 배포되도록 제한. 노드 7개 → 5개로 �
 | node-group-gpu x1 | g5.xlarge SPOT | Managed Node Group | AI/GPU 워크로드 |
 
 > node-group-gpu는 팀원이 AI 서비스용으로 수동 생성. 테라폼 코드 추가 예정.
+
+---
+
+## 4. honeybeepf DaemonSet 리소스 과다 할당
+
+**증상**
+
+`honeybeepf` DaemonSet의 메모리 request가 512Mi로 설정돼 있었으나 실제 사용량은 13~28Mi였다. 노드당 500Mi 가까이 낭비되고 있었다.
+
+**원인**
+
+초기 배포 시 보수적으로 리소스를 잡았으나 실사용량 기반으로 조정하지 않았다.
+
+**해결**
+
+```bash
+kubectl patch daemonset honeybeepf -n honeybeepf \
+  -p '{"spec":{"template":{"spec":{"containers":[{"name":"honeybeepf","resources":{"requests":{"memory":"128Mi","cpu":"100m"},"limits":{"memory":"256Mi","cpu":"500m"}}}]}}}}'
+```
+
+| 항목 | 변경 전 | 변경 후 |
+|------|--------|--------|
+| memory request | 512Mi | 128Mi |
+| memory limit | 1Gi | 256Mi |
+
+> ⚠️ honeybeepf는 ArgoCD 관리 밖, Git 코드 없음. 재배포 시 원복될 수 있음.
+
+---
+
+## 5. pawfiler-base Degraded (ClusterSecretStore not found)
+
+**증상**
+
+`pawfiler-base` ArgoCD 앱이 Degraded 상태. `db-credentials-external` ExternalSecret이 `SecretSyncedError` 상태였다.
+
+```
+could not get ClusterSecretStore "aws-parameter-store",
+ClusterSecretStore.external-secrets.io "aws-parameter-store" not found
+```
+
+**원인**
+
+`cluster-secret-store.yaml`이 ArgoCD 관리 밖이라 클러스터에 적용되지 않은 상태였다. 부트스트랩 특성상 ArgoCD가 자기 자신의 레포 접근 Secret을 만들기 전에 ClusterSecretStore가 필요하므로 수동 apply가 필요한 구조다.
+
+**해결**
+
+```bash
+kubectl apply -f infrastructure/cluster-secret-store.yaml
+
+# ExternalSecret 강제 재sync
+kubectl annotate externalsecret db-credentials-external -n pawfiler force-sync="$(date +%s)" --overwrite
+kubectl annotate externalsecret auth-credentials-external -n pawfiler force-sync="$(date +%s)" --overwrite
+```
+
+→ 두 ExternalSecret 모두 `SecretSynced / Ready: True` 확인
+→ `pawfiler-base`, `pawfiler-auth` 모두 Synced/Healthy 복구
+
+**구조적 한계**
+
+`cluster-secret-store.yaml`, `argocd-repo-external-secret.yaml`, `applicationset.yaml` 세 파일은 ArgoCD 부트스트랩 특성상 수동 apply가 불가피하다. 클러스터 재구성 시 반드시 이 순서로 적용해야 한다:
+
+```
+1. kubectl apply -f cluster-secret-store.yaml
+2. kubectl apply -f argocd-repo-external-secret.yaml
+3. kubectl apply -f applicationset.yaml
+```
