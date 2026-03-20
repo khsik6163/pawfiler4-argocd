@@ -173,3 +173,53 @@ kubectl apply -f https://raw.githubusercontent.com/NVIDIA/k8s-device-plugin/v0.1
 # 3. RayService 배포
 kubectl replace --force -f apps/services/ai-orchestration/rayservice.yaml
 ```
+
+---
+
+## 문제 8: PV/PVC namespace 꼬임 반복
+
+**증상:** PV가 `ai-orchestration/pawfiler-models-pvc`에 계속 바인딩됨. `pawfiler` namespace PVC는 Pending 유지.
+
+**원인:**
+- `kustomization.yaml`에 `namespace: ai-orchestration` 고정돼 있어서 ArgoCD가 모든 리소스를 `ai-orchestration`에 배포
+- RayService yaml은 `namespace: pawfiler`인데 kustomize가 덮어씀
+- `ai-orchestration` PVC가 Terminating 상태로 PV를 계속 점유
+
+**해결:**
+1. `ai-orchestration` PVC finalizer 제거
+```bash
+kubectl patch pvc pawfiler-models-pvc -n ai-orchestration -p '{"metadata":{"finalizers":null}}'
+```
+2. PV claimRef 초기화
+```bash
+kubectl patch pv pawfiler-models-pv -p '{"spec":{"claimRef":{"namespace":"pawfiler","name":"pawfiler-models-pvc","uid":null,"resourceVersion":null}}}'
+```
+3. `kustomization.yaml`에서 `namespace: ai-orchestration` 제거
+4. `pv-pvc.yaml` 파일로 PV/PVC 명시적 관리
+
+**재발 방지:** `pv-pvc.yaml`을 git에 등록해 ArgoCD가 항상 올바른 상태로 유지.
+
+---
+
+## 문제 9: Ray 클러스터 CPU 부족 (orchestrator/metrics_collector UPDATING)
+
+**증상:** 대부분 deployment HEALTHY인데 orchestrator, metrics_collector만 계속 UPDATING
+
+**원인:** head(3 CPU) + worker(4 CPU) = 7 CPU 전부 소진. orchestrator(1 CPU), metrics_collector(0.5 CPU) replica 스케줄 불가.
+
+**해결:** `serveConfigV2`에서 orchestrator에 `ray_actor_options.num_cpus: 0.5` 추가.
+
+---
+
+## 재배포 시 주의사항
+
+```bash
+# PV/PVC는 yaml로 관리 — 절대 수동 삭제 금지
+kubectl apply -f apps/services/ai-orchestration/pv-pvc.yaml
+
+# PVC Terminating 걸리면
+kubectl patch pvc pawfiler-models-pvc -n <namespace> -p '{"metadata":{"finalizers":null}}'
+
+# PV Released 상태면 claimRef 초기화
+kubectl patch pv pawfiler-models-pv -p '{"spec":{"claimRef":{"namespace":"pawfiler","name":"pawfiler-models-pvc","uid":null,"resourceVersion":null}}}'
+```
