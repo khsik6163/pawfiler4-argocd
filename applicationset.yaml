@@ -59,6 +59,8 @@ spec:
           selfHeal: true
 ---
 # Karpenter (karpenter namespace)
+# finalizers: [] → ApplicationSet/Application 삭제 시 NodePool/EC2NodeClass 보호
+# Prune=false → sync 중 karpenter 리소스 실수로 삭제 방지
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -74,6 +76,7 @@ spec:
   template:
     metadata:
       name: "pawfiler-infra-{{path.basename}}"
+      finalizers: []  # resources-finalizer 제거: Application 삭제 시 NodePool/EC2NodeClass 보호
     spec:
       project: default
       source:
@@ -85,8 +88,10 @@ spec:
         namespace: karpenter
       syncPolicy:
         automated:
-          prune: true
+          prune: false  # Karpenter 리소스는 자동 prune 비활성화
           selfHeal: true
+        syncOptions:
+          - Prune=false
 ---
 # 모니터링/옵저버빌리티 raw 매니페스트 (monitoring namespace)
 apiVersion: argoproj.io/v1alpha1
@@ -119,3 +124,37 @@ spec:
         automated:
           prune: true
           selfHeal: true
+---
+# 시스템 Helm 앱 (App of Apps: ArgoCD Application CRD를 argocd ns에 배포)
+# kube-prometheus-stack, external-secrets 등 Helm 기반 시스템 컴포넌트 관리
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: pawfiler-system
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        revision: HEAD
+        directories:
+          - path: infrastructure/observability/prometheus
+          - path: infrastructure/external-secrets
+  template:
+    metadata:
+      name: "pawfiler-system-{{path.basename}}"
+    spec:
+      project: default
+      source:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        targetRevision: HEAD
+        path: "{{path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: argocd  # ArgoCD Application CRD는 argocd ns에 배포
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

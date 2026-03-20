@@ -9,7 +9,7 @@ data:
     datasources:
       - name: Prometheus
         type: prometheus
-        url: http://kubecost-prometheus-server.monitoring.svc.cluster.local
+        url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
         access: proxy
         isDefault: true
       - name: Loki
