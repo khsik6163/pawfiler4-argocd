@@ -377,6 +377,48 @@ syncPolicy:
 
 ---
 
+### 9. external-secrets 중복 배포 - ArgoCD CPU 지속 과부하
+
+**증상**
+```
+argocd-application-controller-0                              1283m
+external-secrets-operator-cert-controller-556d75d9b9-bndqp   266m
+external-secrets-cert-controller-74ffb9df94-hg5w4            203m
+```
+8번 트러블슈팅(Application 이름 변경)으로 이름은 수정했지만 CPU가 계속 높은 상태.
+
+**원인**
+
+Application 이름을 `external-secrets-operator` → `external-secrets`로 변경했지만, 이전 이름으로 배포됐던 Deployment 3개가 클러스터에 고아 리소스로 남아있었다.
+
+```
+# 정상 세트 (external-secrets Helm release 소유)
+deployment/external-secrets
+deployment/external-secrets-cert-controller
+deployment/external-secrets-webhook
+
+# 고아 리소스 (이전 ArgoCD Application이 배포, 현재 관리 주체 없음)
+deployment/external-secrets-operator                   ← 삭제 대상
+deployment/external-secrets-operator-cert-controller   ← 삭제 대상
+deployment/external-secrets-operator-webhook           ← 삭제 대상
+```
+
+cert-controller가 두 세트 동작하면서 caBundle 충돌 → ArgoCD 재시도 반복 → CPU 과부하
+
+**해결**
+
+고아 리소스 수동 삭제:
+```bash
+kubectl delete deployment external-secrets-operator external-secrets-operator-cert-controller external-secrets-operator-webhook -n external-secrets-system
+kubectl delete service external-secrets-operator-webhook -n external-secrets-system
+```
+
+결과: `argocd-application-controller` 1283m → 362m으로 정상화.
+
+> ArgoCD Application 이름 변경 시 이전 이름으로 배포된 리소스가 고아로 남을 수 있다. 이름 변경 후 반드시 클러스터에 중복 리소스가 없는지 확인할 것.
+
+---
+
 ## 향후 개선 사항
 
 ### 구조화 로깅 (slog 도입)
