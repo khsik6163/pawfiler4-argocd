@@ -84,8 +84,15 @@ spec:
       serviceAccountName: loki
       securityContext:
         fsGroup: 10001
-        runAsUser: 10001
-        runAsNonRoot: true
+      initContainers:
+      - name: fix-permissions
+        image: busybox
+        command: ["sh", "-c", "chown -R 10001:10001 /loki"]
+        volumeMounts:
+        - name: storage
+          mountPath: /loki
+        securityContext:
+          runAsUser: 0
       containers:
       - name: loki
         image: grafana/loki:3.0.0
