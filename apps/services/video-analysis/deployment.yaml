@@ -25,7 +25,7 @@ spec:
       serviceAccountName: video-analysis-sa
       containers:
       - name: video-analysis
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/video-analysis-service:ffcc8e7fdcde405ec89f499501899f2c9fe22999
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/video-analysis-service:191a8ecc445d1795ec4788b2dc9d7d8c90a393e9
         ports:
         - containerPort: 50054
           name: grpc
