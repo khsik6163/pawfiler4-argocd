@@ -38,16 +38,17 @@ spec:
             max_ongoing_requests: 32
 
           - name: xgboost_gate
-            autoscaling_config:
-              min_replicas: 1
-              max_replicas: 2
-              target_ongoing_requests: 32
+            num_replicas: 1
+            ray_actor_options:
+              num_cpus: 0.2
 
           - name: video_agent
             autoscaling_config:
               min_replicas: 1
               max_replicas: 2
               target_ongoing_requests: 8
+            ray_actor_options:
+              num_cpus: 0.2
 
           - name: audio_agent
             autoscaling_config:
@@ -61,7 +62,7 @@ spec:
               max_replicas: 2
               target_ongoing_requests: 16
             ray_actor_options:
-              num_cpus: 0.5
+              num_cpus: 0.2
 
   rayClusterConfig:
     rayVersion: "2.41.0"
@@ -129,7 +130,7 @@ spec:
     workerGroupSpecs:
       - replicas: 1
         minReplicas: 1
-        maxReplicas: 2          # 최대 2개로 제한 (비용 절감)
+        maxReplicas: 1          # 비용 절감: GPU worker 1개 고정
         groupName: gpu-workers
         rayStartParams:
           num-gpus: "1"
