@@ -16,20 +16,35 @@ spec:
       serviceAccountName: admin-service
       containers:
       - name: admin-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/admin-service:daceda3a69c9e1f0be29fe471044f16983301cca
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/admin-service:f57dfcd362a5d94b0eab1cdf217e45a7cc5e37d5
         ports:
         - containerPort: 8082
         env:
         - name: DB_HOST
-          value: "pawfiler-db-instance.c9osquca0esm.ap-northeast-2.rds.amazonaws.com"
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: DB_HOST
         - name: DB_PORT
-          value: "5432"
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: DB_PORT
         - name: DB_USER
-          value: "pawfiler"
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: DB_USER
         - name: DB_PASSWORD
-          value: "testpass123"
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: DB_PASSWORD
         - name: DB_NAME
-          value: "pawfiler_db"
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: DB_NAME
         - name: CORS_ALLOWED_ORIGINS
           value: "http://pawfiler-admin-frontend.s3-website.ap-northeast-2.amazonaws.com,https://pawfiler.site"
         resources:

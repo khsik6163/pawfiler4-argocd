@@ -12,6 +12,12 @@ spec:
   securityGroupSelectorTerms:
     - tags:
         aws:eks:cluster-name: "pawfiler-eks-cluster"
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 50Gi
+        volumeType: gp3
+        deleteOnTermination: true
   tags:
     Name: "karpenter-node"
     karpenter.sh/discovery: "pawfiler-eks-cluster"

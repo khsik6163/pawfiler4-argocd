@@ -7,6 +7,15 @@ metadata:
     eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/pawfiler-grafana-amp
 ---
 apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-secret
+  namespace: monitoring
+type: Opaque
+stringData:
+  admin-password: "changeme"  # 배포 전 반드시 변경
+---
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: grafana-datasources
@@ -78,7 +87,10 @@ spec:
           name: http
         env:
         - name: GF_SECURITY_ADMIN_PASSWORD
-          value: "admin"
+          valueFrom:
+            secretKeyRef:
+              name: grafana-secret
+              key: admin-password
         - name: GF_PATHS_PROVISIONING
           value: /etc/grafana/provisioning
         - name: GF_AUTH_SIGV4_AUTH_ENABLED
@@ -105,20 +117,7 @@ spec:
         configMap:
           name: grafana-dashboards-provider
       - name: storage
-        persistentVolumeClaim:
-          claimName: grafana-pvc
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: grafana-pvc
-  namespace: monitoring
-spec:
-  accessModes: ["ReadWriteOnce"]
-  storageClassName: gp2
-  resources:
-    requests:
-      storage: 10Gi
+        emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

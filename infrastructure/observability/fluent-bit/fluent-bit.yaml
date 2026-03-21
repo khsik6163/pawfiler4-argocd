@@ -59,6 +59,20 @@ data:
         K8S-Logging.Parser  On
         K8S-Logging.Exclude On
 
+    # pawfiler 네임스페이스만 통과
+    [FILTER]
+        Name    grep
+        Match   kube.*
+        Regex   $kubernetes['namespace_name'] pawfiler
+
+    # health check / 정상 응답 노이즈 제거 (Merge_Log On으로 파싱된 필드 기준)
+    [FILTER]
+        Name    grep
+        Match   kube.*
+        Exclude log /health
+        Exclude log /ready
+        Exclude log /ping
+
     [OUTPUT]
         Name            loki
         Match           kube.*
