@@ -23,7 +23,7 @@ spec:
       serviceAccountName: community-service-sa
       containers:
       - name: community-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/community-service:68cecb7eb49348343415da6b5b55f2889c540e8b
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/community-service:d72514d587d50ecd08aaacf82112f4e4b0fce6ed
         ports:
         - containerPort: 50053
           name: grpc
