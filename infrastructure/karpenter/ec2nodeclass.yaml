@@ -18,6 +18,10 @@ spec:
         volumeSize: 50Gi
         volumeType: gp3
         deleteOnTermination: true
+  # Prefix Delegation 활성화 시 kubelet maxPods 상향 필요
+  # aws-node DaemonSet에도 ENABLE_PREFIX_DELEGATION=true 설정 필요 (아래 참고)
+  kubelet:
+    maxPods: 110
   tags:
     Name: "karpenter-node"
     karpenter.sh/discovery: "pawfiler-eks-cluster"

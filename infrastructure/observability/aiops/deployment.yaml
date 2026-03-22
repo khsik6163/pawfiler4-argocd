@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aiops
+  template:
+    metadata:
+      labels:
+        app: aiops
+    spec:
+      serviceAccountName: aiops
+      containers:
+        - name: aiops
+          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/aiops:latest
+          env:
+            - name: AWS_REGION
+              value: ap-northeast-2
+            - name: BEDROCK_REGION
+              value: us-east-1
+            - name: BEDROCK_MODEL_ID
+              value: us.anthropic.claude-3-5-haiku-20241022-v1:0
+            - name: AMP_ENDPOINT
+              value: https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836/
+            - name: CW_LOG_GROUP
+              value: /aws/eks/pawfiler-eks-cluster/pods
+            - name: SNS_TOPIC_ARN
+              value: arn:aws:sns:ap-northeast-2:YOUR_AWS_ACCOUNT_ID:pawfiler-aiops
+            - name: ANALYSIS_INTERVAL_MINUTES
+              value: "5"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
