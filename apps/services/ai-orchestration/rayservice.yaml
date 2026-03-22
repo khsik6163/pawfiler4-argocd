@@ -84,7 +84,8 @@ spec:
             prometheus.io/port: "8080"
         spec:
           nodeSelector:
-            karpenter.sh/capacity-type: spot  # 스팟 노드에만 스케줄
+            karpenter.sh/capacity-type: spot
+            topology.kubernetes.io/zone: ap-northeast-2a  # 2c 서브넷 IP 할당 문제 우회
           tolerations:
             - key: "karpenter.sh/disruption"
               operator: "Exists"
