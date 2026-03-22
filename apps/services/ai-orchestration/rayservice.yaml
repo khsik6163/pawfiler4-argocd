@@ -72,7 +72,7 @@ spec:
       serviceType: ClusterIP
       rayStartParams:
         dashboard-host: "0.0.0.0"
-        num-cpus: "3"
+        num-cpus: "1"
       template:
         metadata:
           labels:
