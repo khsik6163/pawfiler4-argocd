@@ -14,8 +14,8 @@ metadata:
   name: pawfiler-serve
   namespace: pawfiler
 spec:
-  serviceUnhealthySecondThreshold: 300  # 모델 로드 시간 고려 (5분)
-  deploymentUnhealthySecondThreshold: 120
+  serviceUnhealthySecondThreshold: 900  # 노드 프로비저닝 + 이미지 pull + 모델 로드 (15분)
+  deploymentUnhealthySecondThreshold: 300
   
   serveConfigV2: |
     proxy_location: EveryNode
@@ -61,6 +61,11 @@ spec:
               min_replicas: 1
               max_replicas: 2
               target_ongoing_requests: 16
+            ray_actor_options:
+              num_cpus: 0.2
+
+          - name: metrics_collector
+            num_replicas: 1
             ray_actor_options:
               num_cpus: 0.2
 
