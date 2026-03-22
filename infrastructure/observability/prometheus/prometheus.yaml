@@ -48,6 +48,12 @@ spec:
             #       maxSamplesPerSend: 1000
             #       maxShards: 200
             #       capacity: 2500
+            #     # 비용 절감: pawfiler/admin 네임스페이스 메트릭만 AMP로 전송
+            #     # namespace 없는 메트릭(node_, apiserver 등)은 제외 → 대폭 감소
+            #     writeRelabelConfigs:
+            #       - sourceLabels: [namespace]
+            #         regex: "^(pawfiler|admin)$"
+            #         action: keep
 
         # 비용 절감용 중단 (재개 시 아래 enabled: false → true로 변경)
         prometheusOperator:

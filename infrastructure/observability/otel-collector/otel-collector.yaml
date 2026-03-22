@@ -23,8 +23,6 @@ spec:
         serviceAccount:
           create: true
           name: otel-collector
-          annotations:
-            eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/pawfiler-otel-collector
 
         # RBAC: k8sattributes 프로세서가 파드 메타데이터 조회에 필요
         clusterRole:
@@ -71,12 +69,6 @@ spec:
 
         config:
           receivers:
-            otlp:
-              protocols:
-                grpc:
-                  endpoint: 0.0.0.0:4317
-                http:
-                  endpoint: 0.0.0.0:4318
             filelog:
               include:
                 - /var/log/pods/*/*/*.log
@@ -161,19 +153,12 @@ spec:
                   k8s.pod.name: "pod"
                   k8s.container.name: "container"
                   k8s.deployment.name: "deployment"
-            awsxray:
-              region: ap-northeast-2
-
           service:
             pipelines:
               logs:
                 receivers: [filelog]
                 processors: [batch, resourcedetection, k8sattributes]
                 exporters: [loki]
-              traces:
-                receivers: [otlp]
-                processors: [batch, resourcedetection, k8sattributes]
-                exporters: [awsxray]
 
   destination:
     server: https://kubernetes.default.svc
