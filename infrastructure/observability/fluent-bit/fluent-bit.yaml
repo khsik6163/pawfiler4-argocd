@@ -109,6 +109,8 @@ spec:
       labels:
         app: fluent-bit
     spec:
+      nodeSelector:
+        observability: "enabled"  # 비용 절감용 중단 (재개 시 이 줄 삭제)
       serviceAccountName: fluent-bit
       tolerations:
       - key: node-role.kubernetes.io/master

@@ -4,7 +4,7 @@ metadata:
   name: aiops
   namespace: monitoring
 spec:
-  replicas: 1
+  replicas: 0  # 비용 절감용 중단 (재개 시 1로 변경)
   selector:
     matchLabels:
       app: aiops

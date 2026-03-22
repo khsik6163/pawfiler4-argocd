@@ -28,6 +28,7 @@ spec:
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/pawfiler-prometheus-amp
           prometheusSpec:
+            replicas: 0  # 비용 절감용 중단 (재개 시 제거)
             retention: 2h  # 로컬 최소 보관, AMP가 장기 저장
             resources:
               requests:
@@ -48,11 +49,15 @@ spec:
             #       maxShards: 200
             #       capacity: 2500
 
+        # 비용 절감용 중단 (재개 시 아래 enabled: false → true로 변경)
+        prometheusOperator:
+          enabled: false
+
         nodeExporter:
-          enabled: true
+          enabled: false
 
         kubeStateMetrics:
-          enabled: true
+          enabled: false
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
