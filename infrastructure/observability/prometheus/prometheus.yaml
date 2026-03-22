@@ -38,14 +38,15 @@ spec:
                 memory: 2Gi
             externalLabels:
               cluster: pawfiler-eks-cluster
-            remoteWrite:
-              - url: https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836/api/v1/remote_write
-                sigv4:
-                  region: ap-northeast-2
-                queueConfig:
-                  maxSamplesPerSend: 1000
-                  maxShards: 200
-                  capacity: 2500
+            # remoteWrite 비활성화 - AMP 과금 중단 (재활성화 시 아래 주석 해제)
+            # remoteWrite:
+            #   - url: https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836/api/v1/remote_write
+            #     sigv4:
+            #       region: ap-northeast-2
+            #     queueConfig:
+            #       maxSamplesPerSend: 1000
+            #       maxShards: 200
+            #       capacity: 2500
 
         nodeExporter:
           enabled: true
