@@ -16,6 +16,7 @@
 | 오토스케일러 이중화 | Karpenter + managed node group spot 동시 운영 | Karpenter 단일 관리 | 스케일링 충돌 제거, 운영 복잡도 감소 |
 | nvidia-device-plugin | 전체 노드 5개에 배포 (GPU 없는 노드 포함) | GPU 노드 1개로 한정 | 노드당 파드 슬롯 1개 회수 x4 노드 |
 | pawfiler-base ArgoCD | Degraded (ExternalSecret 동기화 실패) | Synced/Healthy | ArgoCD 부트스트랩 의존성 구조 문제 해결 |
+| 노드당 최대 파드 수 | t3.medium 17개 한도 (DaemonSet Pending) | VPC CNI Prefix Delegation으로 110개 | 비용 유지하면서 파드 밀도 6배 향상 |
 
 ---
 
@@ -183,3 +184,63 @@ kubectl annotate externalsecret db-credentials-external -n pawfiler \
 ```
 
 → `pawfiler-base`, `pawfiler-auth` 모두 Synced/Healthy 복구
+
+---
+
+## 5. VPC CNI Prefix Delegation - t3.medium 파드 수 한도 초과
+
+**재현 방법**
+```bash
+kubectl get pods -A | grep Pending
+kubectl describe pod <pending-pod> | grep "Too many pods"
+# 노드 파드 수 확인
+kubectl describe node <node> | grep "Non-terminated Pods"
+```
+
+**증상**
+
+모니터링 스택(kube-prometheus-stack, Loki, Grafana, Fluent-bit, OTEL Collector, Kubecost 등) 파드가 추가되면서 t3.medium 노드에서 "Too many pods" 오류로 DaemonSet 파드(fluent-bit, honeybeepf 등)가 Pending 상태가 됐다.
+
+```
+t3.medium 최대 파드 수: 17개 (ENI 3개 × IP 6개 - 1 + 2)
+모니터링 네임스페이스 파드만 ~20개 이상
+```
+
+**원인**
+
+EKS VPC CNI 기본 모드는 파드마다 ENI의 Secondary IP를 1개씩 소모한다. 인스턴스 타입의 ENI 수와 ENI당 IP 수로 최대 파드 수가 결정된다. t3.medium은 구조적으로 17개가 한계다.
+
+더 큰 인스턴스로 교체하면 해결되지만, 비용이 2배 이상 증가한다. VPC CNI Prefix Delegation을 사용하면 ENI당 /28 블록(16개 IP)을 할당해 동일 인스턴스에서 최대 110개 파드를 수용할 수 있다.
+
+**해결**
+
+`aws-node` DaemonSet은 EKS 내장 컴포넌트라 ArgoCD 외부에서 **1회성 kubectl 명령**으로 활성화:
+
+```bash
+kubectl set env daemonset aws-node -n kube-system \
+  ENABLE_PREFIX_DELEGATION=true \
+  WARM_PREFIX_TARGET=1
+```
+
+EC2NodeClass에 kubelet maxPods 상향 (`ec2nodeclass.yaml` - ArgoCD로 반영):
+```yaml
+spec:
+  kubelet:
+    maxPods: 110
+```
+
+기존 노드에 즉시 적용되지 않으므로 노드 롤링 교체 필요:
+```bash
+# 노드 하나씩 drain 후 삭제 → Karpenter가 새 노드(Prefix Delegation 적용) 프로비저닝
+kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+kubectl delete node <node>
+```
+
+**주의 - /24 서브넷 용량 계산**
+
+Prefix Delegation 활성화 시 노드당 IP 소모:
+- t3.medium: 1(노드) + 3 ENI × 16(/28 prefix) = **최대 49개 IP 예약**
+- 프라이빗 서브넷 `/24` = 254 IP → AZ당 **최대 5대** 한도
+- 2 AZ 합산 최대 10대 (NodePool 리밋 32코어 기준 t3.medium 최대 16대와 차이)
+
+→ 현재 프로젝트 규모(보통 3~5대)에서는 충분. 스케일아웃 시 IP 고갈 모니터링 필요.

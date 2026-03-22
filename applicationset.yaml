@@ -109,6 +109,7 @@ spec:
           - path: infrastructure/observability/loki
           - path: infrastructure/observability/fluent-bit
           - path: infrastructure/observability/grafana
+          - path: infrastructure/observability/aiops
   template:
     metadata:
       name: "pawfiler-infra-{{path.basename}}"
