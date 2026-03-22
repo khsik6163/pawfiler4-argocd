@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - pv-pvc.yaml
   - rayservice.yaml
+  - external-secret.yaml

@@ -106,8 +106,6 @@ spec:
               volumeMounts:
                 - name: models
                   mountPath: /mnt/efs/models
-                  readOnly: true
-              readinessProbe:
                 httpGet:
                   path: /
                   port: 8265
@@ -166,7 +164,6 @@ spec:
                 volumeMounts:
                   - name: models
                     mountPath: /mnt/efs/models
-                    readOnly: true
             volumes:
               - name: models
                 persistentVolumeClaim:
