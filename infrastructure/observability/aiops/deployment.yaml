@@ -16,7 +16,7 @@ spec:
       serviceAccountName: aiops
       containers:
         - name: aiops
-          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/aiops:d610f85c4c92d706fc091bf688dba6a0b31084ad
+          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/aiops:7f2e0435145768511a194fcf51c95e9bdc744f14
           env:
             - name: AWS_REGION
               value: ap-northeast-2
