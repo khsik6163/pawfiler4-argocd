@@ -19,6 +19,7 @@ spec:
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/admin-service:f57dfcd362a5d94b0eab1cdf217e45a7cc5e37d5
         ports:
         - containerPort: 8082
+          name: http
         env:
         - name: DB_HOST
           valueFrom:
@@ -68,6 +69,7 @@ spec:
   selector:
     app: admin-service
   ports:
-  - port: 80
+  - name: http
+    port: 80
     targetPort: 8082
     protocol: TCP
