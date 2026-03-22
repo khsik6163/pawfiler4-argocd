@@ -119,7 +119,7 @@ spec:
                 - type: move
                   from: attributes.pod_name
                   to: resource["k8s.pod.name"]
-                # pawfiler, admin 네임스페이스 외 로그는 CloudWatch로 보내지 않음
+                # pawfiler, admin 네임스페이스 외 로그는 Loki로 보내지 않음
                 - type: filter
                   id: filter-namespace
                   expr: 'resource["k8s.namespace.name"] != "pawfiler" and resource["k8s.namespace.name"] != "admin"'
@@ -153,10 +153,14 @@ spec:
                     - from: connection
 
           exporters:
-            awscloudwatchlogs:
-              region: ap-northeast-2
-              log_group_name: /aws/eks/pawfiler-eks-cluster/pods
-              log_stream_name: k8s-pods
+            loki:
+              endpoint: http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push
+              labels:
+                resource:
+                  k8s.namespace.name: "namespace"
+                  k8s.pod.name: "pod"
+                  k8s.container.name: "container"
+                  k8s.deployment.name: "deployment"
             awsxray:
               region: ap-northeast-2
 
@@ -165,7 +169,7 @@ spec:
               logs:
                 receivers: [filelog]
                 processors: [batch, resourcedetection, k8sattributes]
-                exporters: [awscloudwatchlogs]
+                exporters: [loki]
               traces:
                 receivers: [otlp]
                 processors: [batch, resourcedetection, k8sattributes]
