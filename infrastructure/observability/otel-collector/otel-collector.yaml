@@ -13,10 +13,6 @@ spec:
       values: |
         mode: daemonset
 
-        # 비용 절감용 중단 (재개 시 아래 두 줄 삭제)
-        nodeSelector:
-          observability: "enabled"
-
         image:
           repository: otel/opentelemetry-collector-contrib
 
