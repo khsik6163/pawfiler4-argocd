@@ -84,6 +84,7 @@ spec:
             app: pawfiler
             role: head
             karpenter.sh/capacity-type: spot  # 스팟 인스턴스 사용
+            sidecar.istio.io/inject: "false"  # Ray 자체 프록시 사용 → Envoy 사이드카 제외
           annotations:
             prometheus.io/scrape: "true"
             prometheus.io/port: "8080"
@@ -138,6 +139,7 @@ spec:
               app: pawfiler
               role: gpu-worker
               karpenter.sh/capacity-type: spot  # 스팟 인스턴스 사용
+              sidecar.istio.io/inject: "false"  # Ray 자체 프록시 사용 → Envoy 사이드카 제외
           spec:
             nodeSelector:
               karpenter.sh/nodepool: gpu
