@@ -85,7 +85,6 @@ spec:
         spec:
           nodeSelector:
             karpenter.sh/capacity-type: spot
-            topology.kubernetes.io/zone: ap-northeast-2a  # 2c 서브넷 IP 할당 문제 우회
           tolerations:
             - key: "karpenter.sh/disruption"
               operator: "Exists"
@@ -107,17 +106,11 @@ spec:
               volumeMounts:
                 - name: models
                   mountPath: /mnt/efs/models
-                httpGet:
-                  path: /
-                  port: 8265
-                initialDelaySeconds: 60
-                periodSeconds: 15
-                failureThreshold: 10
               livenessProbe:
                 httpGet:
                   path: /
                   port: 8265
-                initialDelaySeconds: 60
+                initialDelaySeconds: 180
                 periodSeconds: 30
                 failureThreshold: 10
           volumes:
