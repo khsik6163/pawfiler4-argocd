@@ -58,11 +58,13 @@ spec:
         prometheusOperator:
           enabled: true
 
-        # 비용 최적화: nodeExporter/kubeStateMetrics 비활성화
-        # (node_, kube_* 메트릭이 클러스터 전체 스크랩 → AMP 비용 주범)
-        # AIOps는 kubelet container 메트릭(pawfiler 네임스페이스)으로 충분
+        # nodeExporter: 로컬 Prometheus에서만 조회 (AMP 전송 안 됨)
+        # writeRelabelConfigs가 namespace 없는 메트릭(node_*) 차단 → AMP 비용 없음
         nodeExporter:
-          enabled: false
+          enabled: true
+
+        # 비용 최적화: kubeStateMetrics 비활성화
+        # (kube_* 메트릭 클러스터 전체 스크랩 → AMP 비용 주범, AIOps 불필요)
 
         kubeStateMetrics:
           enabled: false
