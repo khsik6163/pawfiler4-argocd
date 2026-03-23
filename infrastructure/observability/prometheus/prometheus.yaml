@@ -30,6 +30,7 @@ spec:
           prometheusSpec:
             replicas: 0  # 비용 절감용 중단 (재개 시 제거)
             retention: 2h  # 로컬 최소 보관, AMP가 장기 저장
+            scrapeInterval: 60s  # 비용 최적화: 기본 15s → 60s (샘플 수 4배 감소)
             resources:
               requests:
                 cpu: 200m
@@ -39,22 +40,31 @@ spec:
                 memory: 2Gi
             externalLabels:
               cluster: pawfiler-eks-cluster
-            # remoteWrite 비활성화 - AMP 과금 중단 (재활성화 시 아래 주석 해제)
-            # remoteWrite:
-            #   - url: https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836/api/v1/remote_write
-            #     sigv4:
-            #       region: ap-northeast-2
-            #     queueConfig:
-            #       maxSamplesPerSend: 1000
-            #       maxShards: 200
-            #       capacity: 2500
+            remoteWrite:
+              - url: https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836/api/v1/remote_write
+                sigv4:
+                  region: ap-northeast-2
+                queueConfig:
+                  maxSamplesPerSend: 1000
+                  maxShards: 200
+                  capacity: 2500
+                # 비용 최적화: pawfiler/admin 네임스페이스 메트릭만 AMP로 전송
+                # node_, apiserver 등 namespace 없는 메트릭 제외 → 샘플 ~87% 감소
+                writeRelabelConfigs:
+                  - sourceLabels: [namespace]
+                    regex: "^(pawfiler|admin)$"
+                    action: keep
 
-        # 비용 절감용 중단 (재개 시 아래 enabled: false → true로 변경)
         prometheusOperator:
-          enabled: false
+          enabled: true
 
+        # nodeExporter: 로컬 Prometheus에서만 조회 (AMP 전송 안 됨)
+        # writeRelabelConfigs가 namespace 없는 메트릭(node_*) 차단 → AMP 비용 없음
         nodeExporter:
-          enabled: false
+          enabled: true
+
+        # 비용 최적화: kubeStateMetrics 비활성화
+        # (kube_* 메트릭 클러스터 전체 스크랩 → AMP 비용 주범, AIOps 불필요)
 
         kubeStateMetrics:
           enabled: false
