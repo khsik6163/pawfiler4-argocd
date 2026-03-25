@@ -1,4 +1,4 @@
-# 서비스 앱 (pawfiler namespace)
+# 서비스 앱 (pawfiler namespace) — admin 제외
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -12,6 +12,8 @@ spec:
         directories:
           - path: apps/base
           - path: apps/services/*
+          - exclude: true
+            path: apps/services/admin
   template:
     metadata:
       name: "pawfiler-{{path.basename}}"
@@ -28,6 +30,38 @@ spec:
         automated:
           prune: true
           selfHeal: true
+---
+# admin 서비스 (admin namespace — 별도 격리)
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: pawfiler-admin
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        revision: HEAD
+        directories:
+          - path: apps/services/admin
+  template:
+    metadata:
+      name: "pawfiler-{{path.basename}}"
+    spec:
+      project: default
+      source:
+        repoURL: "https://github.com/vanillaturtlechips/pawfiler4-argocd.git"
+        targetRevision: HEAD
+        path: "{{path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: admin
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
 ---
 # 인그레스 (pawfiler namespace)
 apiVersion: argoproj.io/v1alpha1

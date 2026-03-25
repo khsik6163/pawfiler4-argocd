@@ -111,7 +111,8 @@ spec:
                 - type: move
                   from: attributes.pod_name
                   to: resource["k8s.pod.name"]
-                # pawfiler, admin 네임스페이스 외 로그는 Loki로 보내지 않음
+                # pawfiler, admin 네임스페이스 로그만 Loki로 전송
+                # 그 외 (monitoring, argocd, karpenter 등)는 드롭
                 - type: filter
                   id: filter-namespace
                   expr: 'resource["k8s.namespace.name"] != "pawfiler" and resource["k8s.namespace.name"] != "admin"'
