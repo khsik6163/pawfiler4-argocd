@@ -35,9 +35,9 @@
         "type": "custom",
         "current": { "value": "pawfiler" },
         "options": [
-          { "text": "pawfiler", "value": "pawfiler" },
-          { "text": "admin",    "value": "admin" },
-          { "text": "aiops",    "value": "aiops" }
+          { "text": "pawfiler",   "value": "pawfiler" },
+          { "text": "admin",     "value": "admin" },
+          { "text": "monitoring","value": "monitoring" }
         ]
       }
     ]
