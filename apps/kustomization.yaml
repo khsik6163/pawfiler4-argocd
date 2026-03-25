@@ -8,3 +8,4 @@ resources:
 - services/video-analysis
 - services/user
 - services/admin
+- services/aiops

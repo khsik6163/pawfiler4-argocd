@@ -3,3 +3,11 @@ kind: Kustomization
 
 resources:
 - grafana.yaml
+
+configMapGenerator:
+- name: grafana-dashboard-pawfiler
+  namespace: monitoring
+  files:
+  - dashboards/pawfiler-overview.json
+  options:
+    disableNameSuffixHash: true
