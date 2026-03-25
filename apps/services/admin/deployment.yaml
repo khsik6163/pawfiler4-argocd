@@ -61,11 +61,11 @@ kind: Service
 metadata:
   name: admin-service
   namespace: admin
-  annotations:
-    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
-    service.beta.kubernetes.io/aws-load-balancer-scheme: "internet-facing"
+  # NLB 제거: LoadBalancer → ClusterIP 전환
+  # 이유: NLB는 트래픽 없어도 존재 자체로 $0.0225/hr 과금 (~$23/월)
+  # 접근 방법: kubectl port-forward svc/admin-service 8082:80 -n admin
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: admin-service
   ports:
