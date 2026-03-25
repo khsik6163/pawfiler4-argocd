@@ -15,27 +15,65 @@ spec:
     spec:
       serviceAccountName: aiops
       containers:
-        - name: aiops
-          image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/aiops:f48a0f10eedb4712dd0babfd75a3f8426fa2a155
-          env:
-            - name: AWS_REGION
-              value: ap-northeast-2
-            - name: BEDROCK_REGION
-              value: us-east-1
-            - name: BEDROCK_MODEL_ID
-              value: us.anthropic.claude-3-5-haiku-20241022-v1:0
-            - name: AMP_ENDPOINT
-              value: https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836/
-            - name: LOKI_ENDPOINT
-              value: http://loki.monitoring.svc.cluster.local:3100
-            - name: SNS_TOPIC_ARN
-              value: arn:aws:sns:ap-northeast-2:YOUR_AWS_ACCOUNT_ID:pawfiler-aiops
-            - name: ANALYSIS_INTERVAL_MINUTES
-              value: "5"
-          resources:
-            requests:
-              cpu: 50m
-              memory: 128Mi
-            limits:
-              cpu: 500m
-              memory: 512Mi
+      - name: aiops
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/aiops-service:latest
+        ports:
+        - containerPort: 8090
+          name: http
+        env:
+        - name: MOCK_MODE
+          value: "false"
+        - name: API_PORT
+          value: "8090"
+        - name: ANALYSIS_INTERVAL_MINUTES
+          value: "5"
+        - name: ANOMALY_INTERVAL_MINUTES
+          value: "1"
+        - name: RECOVERY_COUNT
+          value: "3"
+        - name: AWS_REGION
+          value: "ap-northeast-2"
+        - name: BEDROCK_REGION
+          value: "us-east-1"
+        - name: AMP_ENDPOINT
+          value: "https://aps-workspaces.ap-northeast-2.amazonaws.com/workspaces/ws-0f0a9920-3ba9-4e8e-98e0-d36bfc945836/"
+        - name: LOKI_ENDPOINT
+          value: "http://loki.monitoring.svc.cluster.local:3100"
+        - name: PROMETHEUS_LOCAL
+          value: "http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090"
+        - name: SNS_TOPIC_ARN
+          value: "arn:aws:sns:ap-northeast-2:YOUR_AWS_ACCOUNT_ID:pawfiler-aiops"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8090
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8090
+          initialDelaySeconds: 30
+          periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aiops
+  namespace: monitoring
+spec:
+  type: ClusterIP
+  selector:
+    app: aiops
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8090
+    protocol: TCP
