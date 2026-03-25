@@ -1,7 +1,13 @@
 {
   "__inputs": [
     { "name": "DS_PROMETHEUS", "label": "Prometheus", "type": "datasource", "pluginId": "prometheus" },
-    { "name": "DS_LOKI",       "label": "Loki",       "type": "datasource", "pluginId": "loki" }
+    { "name": "DS_LOKI",       "label": "Loki",       "type": "datasource", "pluginId": "loki" },
+    { "name": "DS_TEMPO",      "label": "Tempo",      "type": "datasource", "pluginId": "tempo" }
+  ],
+  "__requires": [
+    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
+    { "type": "datasource", "id": "loki",       "name": "Loki",       "version": "1.0.0" },
+    { "type": "datasource", "id": "tempo",      "name": "Tempo",      "version": "1.0.0" }
   ],
   "title": "PawFiler 서비스 개요",
   "uid": "pawfiler-overview",
@@ -191,6 +197,67 @@
         "showLabels": true,
         "wrapLogMessage": false,
         "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 8,
+      "title": "트레이스 검색 (Tempo)",
+      "type": "traces",
+      "gridPos": { "x": 0, "y": 36, "w": 24, "h": 10 },
+      "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
+      "targets": [
+        {
+          "queryType": "traceql",
+          "query": "{resource.k8s.namespace.name=\"$namespace\"} | select(resource.k8s.pod.name, name, duration, status)",
+          "refId": "A",
+          "limit": 20
+        }
+      ],
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true
+      }
+    },
+    {
+      "id": 9,
+      "title": "서비스별 요청 처리율 (Tempo - Rate)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 46, "w": 12, "h": 8 },
+      "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
+      "targets": [
+        {
+          "queryType": "traceql",
+          "query": "{ resource.k8s.namespace.name=\"$namespace\" } | rate()",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "reqps" }
+      }
+    },
+    {
+      "id": 10,
+      "title": "서비스별 에러율 (Tempo - Error Rate)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 46, "w": 12, "h": 8 },
+      "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
+      "targets": [
+        {
+          "queryType": "traceql",
+          "query": "{ resource.k8s.namespace.name=\"$namespace\" && status=error } | rate()",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red",   "value": 0.1 }
+            ]
+          }
+        }
       }
     }
   ]
