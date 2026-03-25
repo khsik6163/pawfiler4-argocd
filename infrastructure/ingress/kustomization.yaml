@@ -1,7 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: pawfiler
-
 resources:
   - ingress-alb.yaml
+  - ingress-admin-alb.yaml

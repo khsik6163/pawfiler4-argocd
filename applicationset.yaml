@@ -107,7 +107,6 @@ spec:
         revision: HEAD
         directories:
           - path: infrastructure/observability/loki
-          - path: infrastructure/observability/fluent-bit
           - path: infrastructure/observability/grafana
           - path: infrastructure/observability/aiops
           - path: infrastructure/observability/tempo

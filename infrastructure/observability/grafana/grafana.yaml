@@ -114,6 +114,8 @@ spec:
           mountPath: /etc/grafana/provisioning/datasources
         - name: dashboards-provider
           mountPath: /etc/grafana/provisioning/dashboards
+        - name: dashboards
+          mountPath: /var/lib/grafana/dashboards
         - name: storage
           mountPath: /var/lib/grafana
         resources:
@@ -130,6 +132,9 @@ spec:
       - name: dashboards-provider
         configMap:
           name: grafana-dashboards-provider
+      - name: dashboards
+        configMap:
+          name: grafana-dashboard-pawfiler
       - name: storage
         emptyDir: {}
 ---
