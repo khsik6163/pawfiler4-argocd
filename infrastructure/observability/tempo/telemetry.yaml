@@ -1,0 +1,14 @@
+# Istio Telemetry - 모든 서비스 trace를 OTel Collector로 전송
+# sync-wave 2: Istio(wave 0) 설치 완료 후 적용
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: tracing
+  namespace: istio-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  tracing:
+  - providers:
+    - name: otel-tracing
+    randomSamplingPercentage: 100

@@ -144,6 +144,14 @@ spec:
                 - sources:
                     - from: connection
 
+          receivers:
+            otlp:
+              protocols:
+                grpc:
+                  endpoint: 0.0.0.0:4317
+                http:
+                  endpoint: 0.0.0.0:4318
+
           exporters:
             loki:
               endpoint: http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push
@@ -153,12 +161,20 @@ spec:
                   k8s.pod.name: "pod"
                   k8s.container.name: "container"
                   k8s.deployment.name: "deployment"
+            otlp/tempo:
+              endpoint: http://tempo.monitoring.svc.cluster.local:4317
+              tls:
+                insecure: true
           service:
             pipelines:
               logs:
                 receivers: [filelog]
                 processors: [batch, resourcedetection, k8sattributes]
                 exporters: [loki]
+              traces:
+                receivers: [otlp]
+                processors: [batch, k8sattributes]
+                exporters: [otlp/tempo]
 
   destination:
     server: https://kubernetes.default.svc

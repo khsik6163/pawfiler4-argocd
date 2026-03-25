@@ -22,10 +22,7 @@ spec:
             # Prefix Delegation 활성화로 t3.medium도 110파드 수용 가능
             - t3.medium
             - t3.large
-            - t3.xlarge
             - t3a.medium
-            - m5.large
-            - m5a.large
       expireAfter: 720h  # 30일마다 노드 교체 (보안 패치)
   limits:
     cpu: 8

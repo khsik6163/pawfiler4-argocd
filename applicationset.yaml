@@ -110,6 +110,7 @@ spec:
           - path: infrastructure/observability/fluent-bit
           - path: infrastructure/observability/grafana
           - path: infrastructure/observability/aiops
+          - path: infrastructure/observability/tempo
   template:
     metadata:
       name: "pawfiler-infra-{{path.basename}}"
