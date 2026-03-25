@@ -25,16 +25,21 @@ data:
         wal:
           path: /var/tempo/wal
 
+    compactor:
+      compaction:
+        block_retention: 24h  # trace 24시간만 보관
+
     query_frontend:
       search:
         default_result_limit: 20
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: tempo
   namespace: monitoring
 spec:
+  serviceName: tempo
   replicas: 0  # 비용 절감용 중단 (재개 시 1로 변경)
   selector:
     matchLabels:
@@ -72,8 +77,15 @@ spec:
       - name: config
         configMap:
           name: tempo-config
-      - name: storage
-        emptyDir: {}
+  volumeClaimTemplates:
+  - metadata:
+      name: storage
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: gp2
+      resources:
+        requests:
+          storage: 10Gi
 ---
 apiVersion: v1
 kind: Service
