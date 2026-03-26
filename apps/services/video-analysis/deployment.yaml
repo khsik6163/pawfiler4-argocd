@@ -44,6 +44,8 @@ spec:
             secretKeyRef:
               name: db-credentials
               key: video-db-url
+        - name: REDIS_URL
+          value: "redis://redis:6379"
         livenessProbe:
           httpGet:
             path: /health

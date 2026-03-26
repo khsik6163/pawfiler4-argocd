@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: istio-proxy-metrics
+  namespace: monitoring
+spec:
+  # pawfiler, admin namespace의 모든 사이드카 파드 대상
+  namespaceSelector:
+    matchNames:
+      - pawfiler
+      - admin
+  selector:
+    matchExpressions:
+      - key: security.istio.io/tlsMode
+        operator: Exists
+  podMetricsEndpoints:
+    - port: http-envoy-prom   # Envoy 사이드카 port 15090 (iptables 인터셉트 제외)
+      path: /stats/prometheus
+      interval: 60s           # prometheus.yaml scrapeInterval과 일치

@@ -1,0 +1,19 @@
+# Istio Gateway — NLB에서 plain HTTP로 전달받아 라우팅
+# NLB이 TLS를 종료하므로 Gateway는 port 80(HTTP)만 리스닝
+# selector: istio-ingress ns의 IngressGateway 파드를 선택
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: pawfiler-gateway
+  namespace: istio-system
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*.pawfiler.site"
+        - "pawfiler.site"

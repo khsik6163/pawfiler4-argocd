@@ -13,9 +13,9 @@ spec:
       values: |
         mode: daemonset
 
-        # 비용 절감용 중단 (재개 시 아래 두 줄 삭제)
-        nodeSelector:
-          observability: "enabled"
+        # Helm 기본명 otel-collector-opentelemetry-collector 방지
+        # istio.tf extensionProvider가 otel-collector.monitoring.svc.cluster.local 참조
+        fullnameOverride: otel-collector
 
         image:
           repository: otel/opentelemetry-collector-contrib
@@ -116,6 +116,12 @@ spec:
                 - type: filter
                   id: filter-namespace
                   expr: 'resource["k8s.namespace.name"] != "pawfiler" and resource["k8s.namespace.name"] != "admin"'
+            otlp:
+              protocols:
+                grpc:
+                  endpoint: 0.0.0.0:4317
+                http:
+                  endpoint: 0.0.0.0:4318
 
           processors:
             batch:
@@ -144,14 +150,6 @@ spec:
                       name: k8s.pod.uid
                 - sources:
                     - from: connection
-
-          receivers:
-            otlp:
-              protocols:
-                grpc:
-                  endpoint: 0.0.0.0:4317
-                http:
-                  endpoint: 0.0.0.0:4318
 
           exporters:
             loki:

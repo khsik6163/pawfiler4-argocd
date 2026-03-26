@@ -1,0 +1,40 @@
+# JWT 없는 요청 DENY — 공개 경로(로그인/회원가입/헬스/내부) 제외
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: require-jwt-pawfiler
+  namespace: pawfiler
+spec:
+  action: DENY
+  rules:
+    - to:
+        - operation:
+            notPaths:
+              - "/health"
+              - "/auth/login"
+              - "/auth/signup"
+              - "/auth/refresh"
+              - "/internal/*"
+      when:
+        - key: request.auth.principal
+          notValues:
+            - "*"
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: require-jwt-admin
+  namespace: admin
+spec:
+  action: DENY
+  rules:
+    - to:
+        - operation:
+            notPaths:
+              - "/health"
+              - "/internal/*"
+      when:
+        - key: request.auth.principal
+          notValues:
+            - "*"

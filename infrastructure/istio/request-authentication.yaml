@@ -1,0 +1,16 @@
+# Cognito JWT 검증 + sub 클레임 → x-user-id 헤더 주입
+# https://cognito-idp.ap-northeast-2.amazonaws.com/ap-northeast-2_97scrRNby, https://cognito-idp.ap-northeast-2.amazonaws.com/ap-northeast-2_97scrRNby/.well-known/jwks.json 는
+# scripts/apply-istio.sh 로 terraform output 값으로 치환 후 적용
+apiVersion: security.istio.io/v1beta1
+kind: RequestAuthentication
+metadata:
+  name: cognito-jwt
+  namespace: istio-system
+spec:
+  jwtRules:
+    - issuer: "https://cognito-idp.ap-northeast-2.amazonaws.com/ap-northeast-2_97scrRNby"
+      jwksUri: "https://cognito-idp.ap-northeast-2.amazonaws.com/ap-northeast-2_97scrRNby/.well-known/jwks.json"
+      outputClaimToHeaders:
+        - header: "x-user-id"
+          claim: "sub"
+      forwardOriginalToken: true

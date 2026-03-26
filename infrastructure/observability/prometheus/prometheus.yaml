@@ -28,9 +28,16 @@ spec:
             annotations:
               eks.amazonaws.com/role-arn: arn:aws:iam::YOUR_AWS_ACCOUNT_ID:role/pawfiler-prometheus-amp
           prometheusSpec:
-            replicas: 0  # 비용 절감용 중단 (재개 시 제거)
+            replicas: 1
             retention: 2h  # 로컬 최소 보관, AMP가 장기 저장
             scrapeInterval: 60s  # 비용 최적화: 기본 15s → 60s (샘플 수 4배 감소)
+            # Istio PodMonitor 수집 허용 (monitoring ns의 PodMonitor 오브젝트만 탐색)
+            # PodMonitor 자체에서 pawfiler/admin 네임스페이스 파드로 스크랩 범위 제한
+            podMonitorSelectorNilUsesHelmValues: false
+            podMonitorNamespaceSelector:
+              matchNames:
+                - monitoring
+            podMonitorSelector: {}
             resources:
               requests:
                 cpu: 200m

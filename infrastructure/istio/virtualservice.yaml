@@ -1,0 +1,101 @@
+# VirtualService — pawfiler-gateway 경유 경로별 서비스 라우팅
+# ingress-alb.yaml의 path prefix 규칙을 그대로 이식
+# 더 구체적인 경로가 먼저 와야 하므로 순서 중요
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: pawfiler-vs
+  namespace: istio-system
+spec:
+  hosts:
+    - "*.pawfiler.site"
+    - "pawfiler.site"
+  gateways:
+    - pawfiler-gateway
+  http:
+    # quiz-service
+    - match:
+        - uri:
+            prefix: /api/quiz.QuizService
+      route:
+        - destination:
+            host: quiz-service.pawfiler.svc.cluster.local
+            port:
+              number: 8080
+
+    # community-service
+    - match:
+        - uri:
+            prefix: /api/community.CommunityService
+      route:
+        - destination:
+            host: community-service.pawfiler.svc.cluster.local
+            port:
+              number: 8080
+
+    # video-analysis: gRPC + REST upload (구체적 경로 우선)
+    - match:
+        - uri:
+            prefix: /api/video_analysis.VideoAnalysisService
+      route:
+        - destination:
+            host: video-analysis.pawfiler.svc.cluster.local
+            port:
+              number: 8080
+    - match:
+        - uri:
+            prefix: /api/upload-video
+      route:
+        - destination:
+            host: video-analysis.pawfiler.svc.cluster.local
+            port:
+              number: 8080
+    - match:
+        - uri:
+            prefix: /upload-video
+      route:
+        - destination:
+            host: video-analysis.pawfiler.svc.cluster.local
+            port:
+              number: 8080
+
+    # user-service
+    - match:
+        - uri:
+            prefix: /api/user.UserService
+      route:
+        - destination:
+            host: user-service.pawfiler.svc.cluster.local
+            port:
+              number: 8083
+
+    # auth-service
+    - match:
+        - uri:
+            prefix: /api/auth
+      route:
+        - destination:
+            host: auth-service.pawfiler.svc.cluster.local
+            port:
+              number: 8084
+
+    # chat-bot-service
+    - match:
+        - uri:
+            prefix: /api/chat
+      route:
+        - destination:
+            host: chat-bot-service.pawfiler.svc.cluster.local
+            port:
+              number: 8088
+
+    # admin-service (admin namespace — 메시 내부 통합)
+    - match:
+        - uri:
+            prefix: /admin
+      route:
+        - destination:
+            host: admin-service.admin.svc.cluster.local
+            port:
+              number: 80

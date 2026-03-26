@@ -13,6 +13,7 @@ spec:
       labels:
         app: auth-service
     spec:
+      serviceAccountName: auth-service-sa
       containers:
       - name: auth-service
         image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/auth-service:faef6c7a796066fc7bef20d9d70f453e38997072
@@ -20,11 +21,16 @@ spec:
         - containerPort: 8084
           name: http
         env:
-        - name: JWT_SECRET
+        - name: COGNITO_USER_POOL_ID
           valueFrom:
             secretKeyRef:
               name: auth-credentials
-              key: jwt-secret
+              key: cognito-user-pool-id
+        - name: COGNITO_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: auth-credentials
+              key: cognito-client-id
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:

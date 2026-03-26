@@ -40,7 +40,7 @@ metadata:
   namespace: monitoring
 spec:
   serviceName: tempo
-  replicas: 0  # 비용 절감용 중단 (재개 시 1로 변경)
+  replicas: 1
   selector:
     matchLabels:
       app: tempo

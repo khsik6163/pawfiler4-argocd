@@ -1,0 +1,21 @@
+# mTLS 설정 — 순수 STRICT
+# IngressGateway가 메시 내부에 있으므로 portLevelMtls 예외 불필요
+# (ALB는 제거됨 — NLB → IngressGateway → 서비스 파드)
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: pawfiler
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: admin
+spec:
+  mtls:
+    mode: STRICT
