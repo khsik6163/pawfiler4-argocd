@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: pawfiler
 
 resources:
+  - serviceaccount.yaml
   - deployment.yaml
   - external-secret.yaml
   - hpa.yaml
