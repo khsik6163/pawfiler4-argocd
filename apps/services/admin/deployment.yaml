@@ -16,7 +16,7 @@ spec:
       serviceAccountName: admin-service
       containers:
       - name: admin-service
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/admin-service:d72514d587d50ecd08aaacf82112f4e4b0fce6ed
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/admin-service:8530148181c8193c2c912b84bbc6bc5f7b6829b6
         ports:
         - containerPort: 8082
           name: http
