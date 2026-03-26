@@ -1,6 +1,5 @@
-# mTLS 설정 — 순수 STRICT
-# IngressGateway가 메시 내부에 있으므로 portLevelMtls 예외 불필요
-# (ALB는 제거됨 — NLB → IngressGateway → 서비스 파드)
+# ALB → 파드 직접 통신 (평문 HTTP) 허용
+# 파드 간 통신은 Istio가 자동으로 mTLS 사용 (PERMISSIVE)
 ---
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
@@ -9,7 +8,7 @@ metadata:
   namespace: pawfiler
 spec:
   mtls:
-    mode: STRICT
+    mode: PERMISSIVE
 ---
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
@@ -18,4 +17,4 @@ metadata:
   namespace: admin
 spec:
   mtls:
-    mode: STRICT
+    mode: PERMISSIVE

@@ -1,4 +1,5 @@
 # JWT 없는 요청 DENY — 공개 경로(로그인/회원가입/헬스/내부) 제외
+# ALB가 /api/ 프리픽스로 포워딩하므로 양쪽 경로 모두 허용
 ---
 apiVersion: security.istio.io/v1beta1
 kind: AuthorizationPolicy
@@ -15,6 +16,9 @@ spec:
               - "/auth/login"
               - "/auth/signup"
               - "/auth/refresh"
+              - "/api/auth/login"
+              - "/api/auth/signup"
+              - "/api/auth/refresh"
               - "/internal/*"
       when:
         - key: request.auth.principal
