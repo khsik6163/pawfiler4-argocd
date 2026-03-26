@@ -41,6 +41,20 @@ data:
         type: loki
         url: http://loki.monitoring.svc.cluster.local:3100
         access: proxy
+      - name: Tempo
+        type: tempo
+        url: http://tempo.monitoring.svc.cluster.local:3200
+        access: proxy
+        jsonData:
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: "-1m"
+            spanEndTimeShift: "1m"
+            tags:
+              - key: k8s.pod.name
+                value: pod
+          serviceMap:
+            datasourceUid: prometheus
 ---
 apiVersion: v1
 kind: ConfigMap

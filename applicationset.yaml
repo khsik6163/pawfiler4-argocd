@@ -143,6 +143,7 @@ spec:
           - path: infrastructure/observability/loki
           - path: infrastructure/observability/grafana
           - path: infrastructure/observability/aiops
+          - path: infrastructure/observability/tempo
   template:
     metadata:
       name: "pawfiler-infra-{{path.basename}}"
