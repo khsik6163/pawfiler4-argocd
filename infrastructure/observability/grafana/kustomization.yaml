@@ -9,5 +9,8 @@ configMapGenerator:
   namespace: monitoring
   files:
   - dashboards/pawfiler-overview.json
+  - dashboards/pawfiler-infra.json
+  - dashboards/pawfiler-services.json
+  - dashboards/pawfiler-traces.json
   options:
     disableNameSuffixHash: true

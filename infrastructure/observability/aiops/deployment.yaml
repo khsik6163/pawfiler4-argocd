@@ -43,6 +43,8 @@ spec:
           value: "http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090"
         - name: SNS_TOPIC_ARN
           value: "arn:aws:sns:ap-northeast-2:YOUR_AWS_ACCOUNT_ID:pawfiler-aiops"
+        - name: SLACK_WEBHOOK_URL
+          value: "https://hooks.slack.com/services/REPLACE/WITH/YOUR_WEBHOOK"
         resources:
           requests:
             cpu: 100m
