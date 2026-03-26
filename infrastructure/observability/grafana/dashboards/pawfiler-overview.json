@@ -1,40 +1,47 @@
 {
   "__inputs": [
-    { "name": "DS_PROMETHEUS", "label": "Prometheus", "type": "datasource", "pluginId": "prometheus" },
-    { "name": "DS_LOKI",       "label": "Loki",       "type": "datasource", "pluginId": "loki" },
-    { "name": "DS_TEMPO",      "label": "Tempo",      "type": "datasource", "pluginId": "tempo" }
+    { "name": "DS_PROMETHEUS", "label": "Prometheus", "type": "datasource", "pluginId": "prometheus" }
   ],
   "__requires": [
-    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
-    { "type": "datasource", "id": "loki",       "name": "Loki",       "version": "1.0.0" },
-    { "type": "datasource", "id": "tempo",      "name": "Tempo",      "version": "1.0.0" }
+    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" }
   ],
-  "title": "PawFiler 서비스 개요",
+  "title": "PawFiler — 전체 현황",
   "uid": "pawfiler-overview",
   "schemaVersion": 38,
-  "version": 1,
+  "version": 3,
   "refresh": "30s",
   "time": { "from": "now-1h", "to": "now" },
+  "links": [
+    {
+      "title": "노드 리소스",
+      "url": "/d/pawfiler-infra",
+      "type": "link",
+      "icon": "dashboard",
+      "tooltip": "노드 CPU / 메모리 / 디스크",
+      "targetBlank": false,
+      "tags": []
+    },
+    {
+      "title": "서비스 모니터링",
+      "url": "/d/pawfiler-services",
+      "type": "link",
+      "icon": "dashboard",
+      "tooltip": "서비스별 메트릭 + Loki 로그",
+      "targetBlank": false,
+      "tags": []
+    },
+    {
+      "title": "분산 트레이싱",
+      "url": "/d/pawfiler-traces",
+      "type": "link",
+      "icon": "dashboard",
+      "tooltip": "Tempo 트레이스 검색",
+      "targetBlank": false,
+      "tags": []
+    }
+  ],
   "templating": {
     "list": [
-      {
-        "name": "service",
-        "label": "서비스",
-        "type": "custom",
-        "current": { "value": "quiz-service" },
-        "options": [
-          { "text": "quiz-service",           "value": "quiz-service" },
-          { "text": "auth-service",           "value": "auth-service" },
-          { "text": "user-service",           "value": "user-service" },
-          { "text": "community-service",      "value": "community-service" },
-          { "text": "chat-bot-service",       "value": "chat-bot-service" },
-          { "text": "video-analysis-service", "value": "video-analysis-service" },
-          { "text": "admin-service",          "value": "admin-service" }
-        ],
-        "multi": false,
-        "includeAll": true,
-        "allValue": ".*"
-      },
       {
         "name": "namespace",
         "label": "네임스페이스",
@@ -42,223 +49,220 @@
         "current": { "value": "pawfiler" },
         "options": [
           { "text": "pawfiler",   "value": "pawfiler" },
-          { "text": "admin",     "value": "admin" },
-          { "text": "monitoring","value": "monitoring" }
+          { "text": "admin",      "value": "admin" },
+          { "text": "monitoring", "value": "monitoring" }
         ]
       }
     ]
   },
   "panels": [
     {
+      "id": 10,
+      "title": "클러스터",
+      "type": "row",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
       "id": 1,
-      "title": "CPU 사용률 (%)",
-      "type": "timeseries",
-      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "title": "전체 노드",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 1, "w": 6, "h": 5 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [
-        {
-          "expr": "avg by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\", pod=~\"$service.*\", container!=\"\"}[5m])) * 100",
-          "legendFormat": "{{pod}}",
-          "refId": "A"
+        { "expr": "count(kube_node_info)", "legendFormat": "노드", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
         }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none", "textMode": "auto" },
+      "links": [{ "title": "노드 리소스", "url": "/d/pawfiler-infra" }]
+    },
+    {
+      "id": 2,
+      "title": "Ready 노드",
+      "type": "stat",
+      "gridPos": { "x": 6, "y": 1, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        { "expr": "count(kube_node_status_condition{condition=\"Ready\",status=\"true\"})", "legendFormat": "Ready", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "links": [{ "title": "노드 리소스", "url": "/d/pawfiler-infra" }]
+    },
+    {
+      "id": 3,
+      "title": "이상 파드",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 1, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        { "expr": "count(kube_pod_status_phase{namespace=~\"$namespace\", phase!=\"Running\", phase!=\"Succeeded\"}) or vector(0)", "legendFormat": "이상", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "links": [{ "title": "서비스 모니터링", "url": "/d/pawfiler-services" }]
+    },
+    {
+      "id": 4,
+      "title": "실행 중 파드",
+      "type": "stat",
+      "gridPos": { "x": 18, "y": 1, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        { "expr": "count(kube_pod_status_phase{namespace=~\"$namespace\", phase=\"Running\"})", "legendFormat": "Running", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "links": [{ "title": "서비스 모니터링", "url": "/d/pawfiler-services" }]
+    },
+    {
+      "id": 11,
+      "title": "서비스 리소스",
+      "type": "row",
+      "gridPos": { "x": 0, "y": 6, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 5,
+      "title": "평균 CPU 사용률",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 7, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        { "expr": "avg(rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\", container!=\"\", container!=\"POD\"}[5m])) * 100", "legendFormat": "평균 CPU", "refId": "A" }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "thresholds": {
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 60 },
-              { "color": "red",    "value": 80 }
-            ]
-          }
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 50 }, { "color": "red", "value": 80 }] }
         }
-      }
-    },
-    {
-      "id": 2,
-      "title": "메모리 사용량 (MiB)",
-      "type": "timeseries",
-      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [
-        {
-          "expr": "avg by (pod) (container_memory_working_set_bytes{namespace=~\"$namespace\", pod=~\"$service.*\", container!=\"\"}) / 1024 / 1024",
-          "legendFormat": "{{pod}}",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "mebibytes" }
-      }
-    },
-    {
-      "id": 3,
-      "title": "네트워크 수신 (bytes/s)",
-      "type": "timeseries",
-      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [
-        {
-          "expr": "sum by (pod) (rate(container_network_receive_bytes_total{namespace=~\"$namespace\", pod=~\"$service.*\"}[5m]))",
-          "legendFormat": "{{pod}}",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "Bps" }
-      }
-    },
-    {
-      "id": 4,
-      "title": "파드 재시작 횟수",
-      "type": "stat",
-      "gridPos": { "x": 12, "y": 8, "w": 6, "h": 8 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [
-        {
-          "expr": "sum(kube_pod_container_status_restarts_total{namespace=~\"$namespace\", pod=~\"$service.*\"})",
-          "legendFormat": "재시작",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "yellow", "value": 3 },
-              { "color": "red",    "value": 5 }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "id": 5,
-      "title": "이상 파드 수",
-      "type": "stat",
-      "gridPos": { "x": 18, "y": 8, "w": 6, "h": 8 },
-      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
-      "targets": [
-        {
-          "expr": "count(kube_pod_status_phase{namespace=~\"$namespace\", phase!=\"Running\", phase!=\"Succeeded\"}) or vector(0)",
-          "legendFormat": "이상 파드",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "red",   "value": 1 }
-            ]
-          }
-        }
-      }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "area" },
+      "links": [{ "title": "서비스 모니터링", "url": "/d/pawfiler-services" }]
     },
     {
       "id": 6,
-      "title": "에러 로그 (Loki)",
-      "type": "logs",
-      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 10 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "title": "총 메모리 사용량",
+      "type": "stat",
+      "gridPos": { "x": 6, "y": 7, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [
-        {
-          "expr": "{namespace=\"$namespace\", pod=~\"$service.*\"} |~ \"(?i)(error|panic|fatal|exception)\"",
-          "legendFormat": "",
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "showTime": true,
-        "showLabels": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "dedupStrategy": "none"
-      }
-    },
-    {
-      "id": 7,
-      "title": "전체 로그 스트림 (Loki)",
-      "type": "logs",
-      "gridPos": { "x": 0, "y": 26, "w": 24, "h": 10 },
-      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-      "targets": [
-        {
-          "expr": "{namespace=\"$namespace\", pod=~\"$service.*\"}",
-          "legendFormat": "",
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "showTime": true,
-        "showLabels": true,
-        "wrapLogMessage": false,
-        "sortOrder": "Descending"
-      }
-    },
-    {
-      "id": 8,
-      "title": "트레이스 검색 (Tempo)",
-      "type": "traces",
-      "gridPos": { "x": 0, "y": 36, "w": 24, "h": 10 },
-      "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
-      "targets": [
-        {
-          "queryType": "traceql",
-          "query": "{resource.k8s.namespace.name=\"$namespace\"} | select(resource.k8s.pod.name, name, duration, status)",
-          "refId": "A",
-          "limit": 20
-        }
-      ],
-      "options": {
-        "dedupStrategy": "none",
-        "enableLogDetails": true
-      }
-    },
-    {
-      "id": 9,
-      "title": "서비스별 요청 처리율 (Tempo - Rate)",
-      "type": "timeseries",
-      "gridPos": { "x": 0, "y": 46, "w": 12, "h": 8 },
-      "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
-      "targets": [
-        {
-          "queryType": "traceql",
-          "query": "{ resource.k8s.namespace.name=\"$namespace\" } | rate()",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": { "unit": "reqps" }
-      }
-    },
-    {
-      "id": 10,
-      "title": "서비스별 에러율 (Tempo - Error Rate)",
-      "type": "timeseries",
-      "gridPos": { "x": 12, "y": 46, "w": 12, "h": 8 },
-      "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
-      "targets": [
-        {
-          "queryType": "traceql",
-          "query": "{ resource.k8s.namespace.name=\"$namespace\" && status=error } | rate()",
-          "refId": "A"
-        }
+        { "expr": "sum(container_memory_working_set_bytes{namespace=~\"$namespace\", container!=\"\", container!=\"POD\"}) / 1024 / 1024", "legendFormat": "메모리", "refId": "A" }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
-          "thresholds": {
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "red",   "value": 0.1 }
-            ]
-          }
+          "unit": "mebibytes",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "yellow", "value": 2000 }, { "color": "red", "value": 4000 }] }
         }
-      }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "area" },
+      "links": [{ "title": "서비스 모니터링", "url": "/d/pawfiler-services" }]
+    },
+    {
+      "id": 7,
+      "title": "파드 재시작 수",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 7, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        { "expr": "sum(kube_pod_container_status_restarts_total{namespace=~\"$namespace\"}) or vector(0)", "legendFormat": "재시작", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 3 }, { "color": "red", "value": 10 }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" },
+      "links": [{ "title": "서비스 모니터링", "url": "/d/pawfiler-services" }]
+    },
+    {
+      "id": 8,
+      "title": "노드 평균 메모리 사용률",
+      "type": "stat",
+      "gridPos": { "x": 18, "y": 7, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        { "expr": "avg((1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100)", "legendFormat": "메모리", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 85 }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "area" },
+      "links": [{ "title": "노드 리소스", "url": "/d/pawfiler-infra" }]
+    },
+    {
+      "id": 12,
+      "title": "클러스터 리소스 추이",
+      "type": "row",
+      "gridPos": { "x": 0, "y": 12, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 9,
+      "title": "노드 평균 CPU 사용률 (%)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        { "expr": "avg((1 - avg by (node) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * 100)", "legendFormat": "클러스터 평균", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "color": { "fixedColor": "blue", "mode": "fixed" },
+          "custom": { "lineWidth": 2, "fillOpacity": 15, "gradientMode": "opacity", "showPoints": "never" }
+        }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "links": [{ "title": "인프라 상세", "url": "/d/pawfiler-infra" }]
+    },
+    {
+      "id": 13,
+      "title": "서비스별 메모리 사용량 (MiB)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "targets": [
+        { "expr": "avg by (pod) (container_memory_working_set_bytes{namespace=~\"$namespace\", container!=\"\", container!=\"POD\"}) / 1024 / 1024", "legendFormat": "{{pod}}", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "mebibytes",
+          "color": { "mode": "palette-classic" },
+          "custom": { "lineWidth": 2, "fillOpacity": 8, "gradientMode": "opacity", "showPoints": "never" }
+        }
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "links": [{ "title": "서비스 상세", "url": "/d/pawfiler-services" }]
     }
   ]
 }
