@@ -16,7 +16,7 @@ spec:
       serviceAccountName: aiops
       containers:
       - name: aiops
-        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/aiops-service:latest
+        image: YOUR_AWS_ACCOUNT_ID.dkr.ecr.ap-northeast-2.amazonaws.com/pawfiler/aiops-service:7c1483eb91d6415fc00388b299bbe9eaa2f499a6
         ports:
         - containerPort: 8090
           name: http
