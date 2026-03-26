@@ -1,5 +1,6 @@
-# ALB → 파드 직접 통신 (평문 HTTP) 허용
-# 파드 간 통신은 Istio가 자동으로 mTLS 사용 (PERMISSIVE)
+# 파드 간 통신 mTLS STRICT
+# ALB → IngressGateway는 평문 HTTP (TLS 경계는 IngressGateway가 처리)
+# IngressGateway → 파드, 파드 간 통신은 Istio가 자동으로 mTLS 적용
 ---
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
@@ -8,7 +9,7 @@ metadata:
   namespace: pawfiler
 spec:
   mtls:
-    mode: PERMISSIVE
+    mode: STRICT
 ---
 apiVersion: security.istio.io/v1beta1
 kind: PeerAuthentication
@@ -17,4 +18,4 @@ metadata:
   namespace: admin
 spec:
   mtls:
-    mode: PERMISSIVE
+    mode: STRICT
