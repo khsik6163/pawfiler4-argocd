@@ -48,11 +48,11 @@ spec:
                   maxSamplesPerSend: 1000
                   maxShards: 200
                   capacity: 2500
-                # 비용 최적화: pawfiler/admin/aiops 네임스페이스 메트릭만 AMP로 전송
+                # 비용 최적화: pawfiler/admin 네임스페이스 메트릭만 AMP로 전송
                 # node_, apiserver 등 namespace 없는 메트릭 제외 → 샘플 ~87% 감소
                 writeRelabelConfigs:
                   - sourceLabels: [namespace]
-                    regex: "^(pawfiler|admin|aiops)$"
+                    regex: "^(pawfiler|admin)$"
                     action: keep
 
         prometheusOperator:
@@ -63,7 +63,7 @@ spec:
         nodeExporter:
           enabled: true
 
-        # kubeStateMetrics: pawfiler/admin/aiops 네임스페이스 파드 상태 메트릭 수집
+        # kubeStateMetrics: pawfiler/admin 네임스페이스 파드 상태 메트릭 수집
         # writeRelabelConfigs로 해당 네임스페이스만 AMP 전송 → 비용 최소화
         kubeStateMetrics:
           enabled: true

@@ -34,6 +34,20 @@ spec:
           value: "user-service:50054"
         - name: CORS_ALLOWED_ORIGINS
           value: "https://pawfiler.site,https://www.pawfiler.site"
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 15
+          failureThreshold: 3
         resources:
           requests:
             memory: "256Mi"
