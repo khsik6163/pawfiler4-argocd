@@ -10,7 +10,7 @@
 PawFiler는 반려동물 커뮤니티 플랫폼으로, 퀴즈·커뮤니티·AI 챗봇·영상 분석 등의 서비스를 제공합니다.  
 이 저장소는 인프라 코드(Terraform)와 분리된 **GitOps 전용 저장소**로, Kubernetes 매니페스트 변경이 ArgoCD를 통해 자동으로 클러스터에 반영됩니다.
 
-> 애플리케이션 소스 및 Terraform 코드 → [`pawfiler4`](https://github.com/khsik6163/pawfiler4)
+> 애플리케이션 소스 및 Terraform 코드 → [`pawfiler4`](https://github.com/vanillaturtlechips/pawfiler4)
 
 ---
 
