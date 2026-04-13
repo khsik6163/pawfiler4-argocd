@@ -174,5 +174,5 @@ Prefix Delegation 활성화로 노드당 최대 110파드까지 수용 가능하
 
 | 저장소 | 역할 |
 |---|---|
-| [`pawfiler4`](https://github.com/khsik6163/pawfiler4) | 애플리케이션 소스코드 + Terraform (EKS, VPC, IAM, AMP 등) |
+| [`pawfiler4`](https://github.com/vanillaturtlechips/pawfiler4) | 애플리케이션 소스코드 + Terraform (EKS, VPC, IAM, AMP 등) |
 | `pawfiler4-argocd` (이 저장소) | Kubernetes 매니페스트 GitOps |
